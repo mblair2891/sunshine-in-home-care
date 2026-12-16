@@ -5,6 +5,7 @@ import json
 import re
 from html import escape as esc
 from pathlib import Path
+from urllib.parse import quote_plus
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://www.sunshineinhomecarellc.com"
@@ -41,36 +42,38 @@ OFFICES = [
         "slug": "medford",
         "city": "Medford",
         "county": "Jackson County",
-        "street": "3539 Heathrow Way Suite 102",
+        "street": "107 E Main St #23",
         "region": "OR",
-        "zip": "97504",
+        "zip": "97501",
         "tel": "+15415001197",
         "phone": "(541) 500-1197",
         "fax": "(541) 500-1198",
-        "lat": 42.3677229,
-        "lon": -122.8796647,
+        "lat": 42.3263235,
+        "lon": -122.8729792,
         "communities": [
             "Medford", "Ashland", "Central Point", "Eagle Point",
             "White City", "Phoenix", "Talent", "Jacksonville",
             "Gold Hill", "and Shady Cove",
         ],
     },
+]
+
+# Edit this list, then run: python3 scripts/build_site.py
+# photo is a path such as "images/staff/ranna.jpg", or "" for the placeholder frame.
+STAFF = [
     {
-        "slug": "brookings",
-        "city": "Brookings",
-        "county": "Curry County",
-        "street": "16399 Lower Harbor Rd",
-        "region": "OR",
-        "zip": "97415",
-        "tel": "+15412549099",
-        "phone": "(541) 254-9099",
-        "fax": "(541) 295-8290",
-        "lat": None,
-        "lon": None,
-        "communities": [
-            "Brookings", "Harbor", "and nearby communities along the southern Oregon coast",
-        ],
+        "name": "Ranna Krawczyk",
+        "role": "Owner and founder",
+        "office": "Grants Pass and Medford",
+        "bio": "Ranna started Sunshine In Home Care in 2017 so families in Southern Oregon could get steady help at home. She still owns the company. The standard she set is simple: pick up the phone, tell the truth about the plan, and stay through the hard weeks.",
+        "photo": "",
+        "initials": "RK",
     },
+    {"name": "", "role": "", "office": "Grants Pass", "bio": "", "photo": "", "initials": ""},
+    {"name": "", "role": "", "office": "Grants Pass", "bio": "", "photo": "", "initials": ""},
+    {"name": "", "role": "", "office": "Medford", "bio": "", "photo": "", "initials": ""},
+    {"name": "", "role": "", "office": "Medford", "bio": "", "photo": "", "initials": ""},
+    {"name": "", "role": "", "office": "Both offices", "bio": "", "photo": "", "initials": ""},
 ]
 
 SERVICES = [
@@ -81,7 +84,7 @@ SERVICES = [
         "image": "images/personal-care.jpg",
         "alt": "A caregiver walking arm in arm with an older man along a garden path beside a craftsman house",
         "title": "Personal Care at Home in Southern Oregon | Sunshine",
-        "description": "Dignified help with bathing, dressing, grooming, and daily routines in Grants Pass, Medford, and Brookings. Schedule a free in-home consultation.",
+        "description": "Dignified help with bathing, dressing, grooming, and daily routines in Grants Pass and Medford. Schedule a free in-home consultation.",
         "h1": "Personal care at home, with dignity intact",
         "lead": "Bathing, dressing, grooming, and getting through the morning are private tasks. Sunshine caregivers help with them in the person's own bathroom and bedroom, at their pace, so they can stay in the home they already know.",
         "included": [
@@ -94,7 +97,7 @@ SERVICES = [
             "A tidy bathroom and bedroom before the caregiver leaves",
         ],
         "who": "Families usually call when a parent is still sharp and proud, but the shower has become a worry, or when a spouse can no longer manage the physical work of the morning. Personal care also helps adults living with a disability or coming back from an illness who want practical help without moving into a facility.",
-        "local": "In Grants Pass, that often means the house someone has kept for decades near the Rogue River or out toward Merlin and the Illinois Valley. In Medford and the rest of the Rogue Valley, adult children call between work and a parent's appointment and need a person who shows up when they said they would. In Brookings, the same care lets someone stay on the coast instead of moving inland just to be near family. Tell the coordinator which office is closest. Care still happens at the house, not at the office.",
+        "local": "In Grants Pass, that often means the house someone has kept for decades near the Rogue River or out toward Merlin and the Illinois Valley. In Medford and the rest of the Rogue Valley, adult children call between work and a parent's appointment and need a person who shows up when they said they would. Tell the coordinator which office is closest. Care still happens at the house, not at the office.",
         "more": "The caregiver follows the routine the person already has: the same robe, the same chair, the radio station they like. Help is offered, not taken over. If more support is needed later, the plan can grow into longer visits, dementia care, or overnight coverage without starting over with a new agency.",
     },
     {
@@ -104,7 +107,7 @@ SERVICES = [
         "image": "images/dementia-care.jpg",
         "alt": "A caregiver and an older man looking through a family photo album together on a sofa",
         "title": "Alzheimer's & Dementia Care at Home | Sunshine",
-        "description": "Patient in-home dementia care in Josephine County, Jackson County, and Brookings. Consistent caregivers, calm routines, and a nurse-supervised team.",
+        "description": "Patient in-home dementia care in Josephine and Jackson Counties. Consistent caregivers, calm routines, and a nurse-supervised team.",
         "h1": "Alzheimer's and dementia care that protects the familiar",
         "lead": "A person living with Alzheimer's or another dementia usually does better in the rooms they already recognize. Sunshine provides patient, non-medical support at home, and keeps the family informed when the day was hard.",
         "included": [
@@ -117,7 +120,7 @@ SERVICES = [
             "Respite hours so the primary family caregiver can rest",
         ],
         "who": "Some families call at the first missed medications and a new fear of the stove. Others call years in, when a spouse is up at night and cannot do it alone anymore. Both are the right time. Care can start a few hours a day and grow as the disease changes.",
-        "local": "Grants Pass, Medford, Ashland, Central Point, and Brookings families use this care to delay or avoid a move to memory care. Staying home only works if the match is calm and consistent, so Sunshine introduces caregivers for temperament, not just an open hour on a schedule. If a placement later becomes the right choice, the team will say so plainly rather than stretching a home plan past what is safe.",
+        "local": "Grants Pass, Medford, Ashland, and Central Point families use this care to delay or avoid a move to memory care. Staying home only works if the match is calm and consistent, so Sunshine introduces caregivers for temperament, not just an open hour on a schedule. If a placement later becomes the right choice, the team will say so plainly rather than stretching a home plan past what is safe.",
         "more": "Caregivers are background-checked and trained, and a nurse oversees training in medication management, delegation, and home safety. Sunshine does not diagnose dementia and does not replace a neurologist, a hospice team, or a memory-care community. The work is the day itself: meals eaten, a person who is clean and comfortable, and a family that is not guessing what happened between breakfast and dinner.",
     },
     {
@@ -127,9 +130,9 @@ SERVICES = [
         "image": "images/porch.jpg",
         "alt": "A caregiver sharing coffee on a front porch with an older couple",
         "title": "24/7 & Live-In Home Care | Sunshine In Home Care",
-        "description": "Overnight, live-in, and around-the-clock home care in Grants Pass, Medford, and Brookings. A free visit explains which schedule actually fits.",
+        "description": "Overnight, live-in, and around-the-clock home care in Grants Pass and Medford. A free visit explains which schedule actually fits.",
         "h1": "24/7, overnight, and live-in care when a few hours is not enough",
-        "lead": "Some homes need a person there at night, or all day, not a short morning visit. Sunshine arranges awake overnight care, 24-hour coverage, and live-in care across Josephine County, Jackson County, and Brookings.",
+        "lead": "Some homes need a person there at night, or all day, not a short morning visit. Sunshine arranges awake overnight care, 24-hour coverage, and live-in care across Josephine and Jackson Counties.",
         "included": [
             "Extended daytime shifts when one visit no longer covers the risks",
             "Awake overnight caregivers for falls, wandering, or frequent help",
@@ -140,7 +143,7 @@ SERVICES = [
             "A coordinator the family can call when the plan needs to change",
         ],
         "who": "People call for 24-hour care after a fall, when a spouse can no longer stay awake, when dementia includes wandering, or when adult children live out of the area and need to know someone is in the house. Short-term 24-hour care is also used for the first days home from the hospital.",
-        "local": "A Grants Pass ranch house, a Medford neighborhood off Heathrow or in East Medford, and a Brookings home near the harbor all pose the same question: what does this person need at 2 a.m.? Live-in care and 24-hour awake care are not the same service. Live-in can suit someone who sleeps through the night and needs daytime help plus a person in the home. Awake overnight or rotating 24-hour care is the honest fit when help is needed through the night. The free consultation is where that difference is spelled out, with a price for each option.",
+        "local": "A Grants Pass ranch house and a Medford neighborhood downtown or in East Medford pose the same question: what does this person need at 2 a.m.? Live-in care and 24-hour awake care are not the same service. Live-in can suit someone who sleeps through the night and needs daytime help plus a person in the home. Awake overnight or rotating 24-hour care is the honest fit when help is needed through the night. The free consultation is where that difference is spelled out, with a price for each option.",
         "more": "Longer care still runs through the same steps: a free in-home assessment, a written plan, and a caregiver matched for personality and skill. If the first match is not right, Sunshine rematches. Around-the-clock care is a big decision. Families are encouraged to start the conversation before a crisis if they can, and to call the same day if they cannot.",
     },
     {
@@ -150,7 +153,7 @@ SERVICES = [
         "image": "images/recovery.jpg",
         "alt": "A caregiver helping an older woman settle into an armchair at home with a cane nearby",
         "title": "Surgery Recovery Care at Home | Sunshine In Home Care",
-        "description": "Non-medical help after surgery or a hospital stay in Grants Pass, Medford, and Brookings. Meals, rides, personal care, and a safer first week home.",
+        "description": "Non-medical help after surgery or a hospital stay in Grants Pass and Medford. Meals, rides, personal care, and a safer first week home.",
         "h1": "Surgery recovery and the first days back home",
         "lead": "The ride home from the hospital is often the easy part. The hard part is the first shower, the meal nobody feels like cooking, and the follow-up appointment on Thursday. Sunshine bridges that stretch with non-medical care at home.",
         "included": [
@@ -163,7 +166,7 @@ SERVICES = [
             "A clear note to the family if something in the day seems off",
         ],
         "who": "Hip and knee surgery, a cardiac procedure, a long illness, or any discharge where the person is not ready to be alone are common reasons to set this up before the hospital date. Discharge planners and adult children are both welcome to call. Care can last a few days or a few weeks, then step down to shorter visits or stop.",
-        "local": "Families across Grants Pass and Josephine County, the Medford and Rogue Valley hospitals' discharge lists, and Brookings residents coming home from care inland use transitional care so a parent is not alone the first night. Sunshine is not the hospital's home-health nurse. Skilled nursing, wound care, injections, and physical therapy stay with the clinical team. Sunshine handles the rest of the day so those clinical visits are not the only support in the house.",
+        "local": "Families across Grants Pass and Josephine County, and families on the Medford and Rogue Valley hospital discharge lists, use transitional care so a parent is not alone the first night. Sunshine is not the hospital's home-health nurse. Skilled nursing, wound care, injections, and physical therapy stay with the clinical team. Sunshine handles the rest of the day so those clinical visits are not the only support in the house.",
         "more": "If you already have a discharge date, say so on the first call. The coordinator will tell you honestly whether a safe match can be ready in time. Bring the discharge papers, the medication list, and any restrictions on bathing, stairs, or driving to the in-home visit.",
     },
     {
@@ -173,7 +176,7 @@ SERVICES = [
         "image": "images/companionship.jpg",
         "alt": "An older woman and a caregiver laughing over a card game at a kitchen table",
         "title": "Companionship Care at Home | Sunshine In Home Care",
-        "description": "Conversation, outings, and a steady presence for older adults in Grants Pass, Medford, and Brookings. A free in-home consultation starts the match.",
+        "description": "Conversation, outings, and a steady presence for older adults in Grants Pass and Medford. A free in-home consultation starts the match.",
         "h1": "Companionship for days that have gotten too quiet",
         "lead": "Loneliness is not a small problem. A regular caregiver who talks, plays cards, takes a walk, and notices when something is wrong can change the shape of a week for an older adult living alone.",
         "included": [
@@ -186,7 +189,7 @@ SERVICES = [
             "Companionship paired with personal care when both are needed",
         ],
         "who": "This is often the right start for someone who does not want \"a caregiver\" but would like a person to have lunch with. It is also the right addition when personal care is already in place and the afternoons are still empty. Widows and widowers, people whose friends have moved, and adults whose children live out of state use companionship care the most.",
-        "local": "A Grants Pass afternoon, a Medford neighborhood where the neighbors have changed, or a Brookings week when the weather keeps everyone inside: the visit is built around that person's actual life, not a generic activity list. Caregivers are matched for personality. A quiet reader and a person who wants to talk politics should not be forced into the same kitchen.",
+        "local": "A Grants Pass afternoon, or a Medford neighborhood where the neighbors have changed: the visit is built around that person's actual life, not a generic activity list. Caregivers are matched for personality. A quiet reader and a person who wants to talk politics should not be forced into the same kitchen.",
         "more": "Companionship is non-medical, and it is still skilled work. The caregiver is reliable, background-checked, and expected to communicate. Families hear how the visit went. If the person would do better with more help than conversation, the coordinator will say that early.",
     },
     {
@@ -196,7 +199,7 @@ SERVICES = [
         "image": "images/meal-prep.jpg",
         "alt": "An older woman and a caregiver preparing vegetables together in a bright kitchen",
         "title": "Housekeeping, Meals & Errands at Home | Sunshine",
-        "description": "Light housekeeping, home-cooked meals, laundry, errands, and rides in Grants Pass, Medford, and Brookings. Free in-home consultation.",
+        "description": "Light housekeeping, home-cooked meals, laundry, errands, and rides in Grants Pass and Medford. Free in-home consultation.",
         "h1": "Meals, a tidy home, errands, and a ride when you need one",
         "lead": "The house falls behind before a person is ready to leave it. Sunshine caregivers cook, do laundry, keep the main rooms livable, run errands, and drive to appointments, alongside personal care or on their own.",
         "included": [
@@ -209,7 +212,7 @@ SERVICES = [
             "Taking out trash and recycling and watering indoor plants",
         ],
         "who": "This helps someone whose energy is gone by noon, a couple where neither person should be driving, and a family that can visit on Sunday but cannot cover Tuesday's laundry and Thursday's lab draw. It is also part of almost every personal-care and recovery plan.",
-        "local": "Errands follow the town. A Grants Pass caregiver learns the pharmacy, the clinic, and the store that person already uses. Medford visits often include a ride across the valley to a specialist. Brookings errands respect a smaller coast town and the longer drive some appointments require. Ask at the consultation if a specific destination is in range.",
+        "local": "Errands follow the town. A Grants Pass caregiver learns the pharmacy, the clinic, and the store that person already uses. Medford visits often include a ride across the valley to a specialist. Ask at the consultation if a specific destination is in range.",
         "more": "This is light housekeeping, not a move-out deep clean, not yard work, and not home repair. If the house needs a one-time heavy clean before regular care will work, the coordinator will say so and help you think about what has to happen first. Transportation is for the client's appointments and errands, arranged as part of the care plan, not a taxi service for the whole family.",
     },
     {
@@ -219,7 +222,7 @@ SERVICES = [
         "image": "images/consultation.jpg",
         "alt": "A family and a care coordinator talking together at a kitchen table",
         "title": "Respite Care for Family Caregivers | Sunshine In Home Care",
-        "description": "Short-term in-home respite in Grants Pass, Medford, and Brookings so a family caregiver can rest, travel, or keep an appointment. Free consultation.",
+        "description": "Short-term in-home respite in Grants Pass and Medford so a family caregiver can rest, travel, or keep an appointment. Free consultation.",
         "h1": "Respite care so the family caregiver can step away",
         "lead": "The person who has been doing everything also needs a doctor's appointment, a night of sleep, or a week out of town. Respite care puts a Sunshine caregiver in the home so that break is real, and the person receiving care is not left with a stranger who was never introduced.",
         "included": [
@@ -232,7 +235,7 @@ SERVICES = [
             "The option to convert respite into a regular schedule",
         ],
         "who": "Spouses of people living with dementia use respite the most, followed by adult children who flew in and have to fly home, and families testing in-home care before committing to a weekly plan. You do not have to be in crisis to deserve a break. A planned break is safer than waiting until someone collapses.",
-        "local": "Respite is available from the Grants Pass, Medford, and Brookings offices, in the home the person already lives in. If you need coverage that starts on a specific Friday because of a flight, say that on the first call. Matching takes more care than filling a hole, and the coordinator would rather tell you the real timeline than promise a same-day stranger.",
+        "local": "Respite is available from the Grants Pass and Medford offices, in the home the person already lives in. If you need coverage that starts on a specific Friday because of a flight, say that on the first call. Matching takes more care than filling a hole, and the coordinator would rather tell you the real timeline than promise a same-day stranger.",
         "more": "Respite caregivers follow the routine you write down: medications, foods to avoid, what soothes a hard moment, who to call. Bring that list to the free consultation, or make it together there. When you return, you should not have to reconstruct the days from a blank notebook.",
     },
 ]
@@ -248,7 +251,7 @@ FAQS = [
     ),
     (
         "Which towns do you serve?",
-        "Sunshine serves Josephine County, Jackson County, and the southern Oregon coast around Brookings in Curry County. That includes Grants Pass, Merlin, Rogue River, Cave Junction and the Illinois Valley, Medford, Ashland, Central Point, Eagle Point, White City, Phoenix, Talent, Jacksonville, Gold Hill, Shady Cove, Brookings, and Harbor. If your town is nearby and not on this list, call. A coordinator will tell you whether that address is in range before you set a visit.",
+        "Sunshine serves Josephine County and Jackson County. That includes Grants Pass, Merlin, Rogue River, Cave Junction and the Illinois Valley, Medford, Ashland, Central Point, Eagle Point, White City, Phoenix, Talent, Jacksonville, Gold Hill, and Shady Cove. If your town is nearby and not on this list, call. A coordinator will tell you whether that address is in range before you set a visit.",
     ),
     (
         "How do families pay for care?",
@@ -327,6 +330,14 @@ def phone_lines():
     )
 
 
+def phone_sheet():
+    return "".join(
+        '<a class="phone-link" href="tel:%s"><span>%s</span><span>%s</span></a>'
+        % (o["tel"], esc(o["city"]), o["phone"])
+        for o in OFFICES
+    )
+
+
 def phone_stack():
     blocks = []
     for o in OFFICES:
@@ -347,7 +358,7 @@ def phone_stack():
 
 def map_link(o):
     query = "%s, %s, OR %s" % (o["street"], o["city"], o["zip"])
-    url = "https://www.google.com/maps/search/?api=1&query=" + query.replace(" ", "+")
+    url = "https://www.google.com/maps/search/?api=1&query=" + quote_plus(query)
     return '<a class="map-link" href="%s" rel="noopener noreferrer">Get directions</a>' % esc(url)
 
 
@@ -608,7 +619,13 @@ def header(depth, section):
             <button type="button" aria-expanded="false">Services</button>
             <div class="dropdown">%s</div>
           </div>
-          <a href="%s"%s>About</a>
+          <div class="nav-drop">
+            <button type="button" aria-expanded="false">About</button>
+            <div class="dropdown">
+              <a href="%s"%s>Our story</a>
+              <a href="%s"%s>Meet the staff</a>
+            </div>
+          </div>
           <a href="%s"%s>Our Process</a>
           <div class="nav-drop">
             <button type="button" aria-expanded="false">Locations</button>
@@ -630,6 +647,8 @@ def header(depth, section):
         "".join(service_links),
         href(depth, "/about/"),
         current("about"),
+        href(depth, "/meet-the-staff/"),
+        current("team"),
         href(depth, "/how-we-work/"),
         current("process"),
         "".join(office_links),
@@ -667,7 +686,7 @@ def footer(depth):
       <div class="wrap footer-grid">
         <div>
           <a class="logo" href="%s" style="color:#fff">%s<span><span class="logo-word" style="color:#fff">Sunshine</span><span class="logo-sub" style="color:#d9d0c3">In Home Care LLC</span></span></a>
-          <p>Family-owned non-medical home care since 2017. Personal care, dementia support, and 24-hour care at home in Josephine County, Jackson County, and Brookings.</p>
+          <p>Family-owned non-medical home care since 2017. Personal care, dementia support, and 24-hour care at home in Josephine and Jackson Counties.</p>
           <p><a href="mailto:%s">%s</a></p>
         </div>
         <div>
@@ -678,6 +697,8 @@ def footer(depth):
           <ul>
             <li><a href="%s">All services</a></li>
             %s
+            <li><a href="%s">Our story</a></li>
+            <li><a href="%s">Meet the staff</a></li>
             <li><a href="%s">How we work</a></li>
             <li><a href="%s">Careers</a></li>
             <li><a href="%s">Contact</a></li>
@@ -693,9 +714,7 @@ def footer(depth):
     <div class="call-pop" id="call-pop" role="dialog" aria-modal="true" aria-labelledby="call-pop-title" hidden>
       <div class="call-pop-card">
         <h2 id="call-pop-title">Call the office nearest you</h2>
-        <a class="phone-link" href="tel:+15416590862"><span>Grants Pass</span><span>(541) 659-0862</span></a>
-        <a class="phone-link" href="tel:+15415001197"><span>Medford</span><span>(541) 500-1197</span></a>
-        <a class="phone-link" href="tel:+15412549099"><span>Brookings</span><span>(541) 254-9099</span></a>
+        %s
         <div class="btn-row"><button class="btn btn-ghost" type="button" data-close-call>Close</button></div>
       </div>
     </div>
@@ -711,10 +730,13 @@ def footer(depth):
         "".join(offices),
         href(depth, "/services/"),
         services,
+        href(depth, "/about/"),
+        href(depth, "/meet-the-staff/"),
         href(depth, "/how-we-work/"),
         href(depth, "/careers/"),
         href(depth, "/contact/"),
         href(depth, "/privacy/"),
+        phone_sheet(),
         href(depth, "/contact/"),
     )
 
@@ -836,7 +858,7 @@ def service_body(s):
           <ul class="checklist">%s</ul>
           <h2>Who it helps</h2>
           <p>%s</p>
-          <h2>Home care in Grants Pass, Medford, and Brookings</h2>
+          <h2>Home care in Grants Pass and Medford</h2>
           <p>%s</p>
           <h2>How the match is made</h2>
           <p>%s</p>
@@ -948,12 +970,16 @@ def home_body():
     faq_preview = []
     for q, a in FAQS[:4]:
         faq_preview.append("<details><summary>%s</summary><p>%s</p></details>" % (esc(q), esc(a)))
+    phones = "".join(
+        '<a href="tel:%s">%s %s</a>' % (o["tel"], esc(o["city"]), o["phone"])
+        for o in OFFICES
+    )
     return """
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <p class="eyebrow">Josephine County, Jackson County, and Brookings</p>
-          <h1>Home care in Grants Pass, Medford, and Brookings.</h1>
+          <p class="eyebrow">Josephine and Jackson Counties</p>
+          <h1>Home care in Grants Pass and Medford.</h1>
           <p class="tagline">To care for those who once cared for us is one of the highest honors.</p>
           <p class="lede">Sunshine In Home Care is the family-owned team Ranna Krawczyk started in 2017. Caregivers help with personal care, dementia, meals, and around-the-clock support so someone can stay in their own home.</p>
           <div class="btn-row">
@@ -971,9 +997,7 @@ def home_body():
           <img src="images/hero.jpg" width="1600" height="900" alt="A caregiver and an older woman looking through a photo album on a sunlit sofa" fetchpriority="high">
           <aside class="hero-card">
             <p>Call a local office</p>
-            <a href="tel:+15416590862">Grants Pass (541) 659-0862</a>
-            <a href="tel:+15415001197">Medford (541) 500-1197</a>
-            <a href="tel:+15412549099">Brookings (541) 254-9099</a>
+            %s
           </aside>
         </div>
       </div>
@@ -993,8 +1017,8 @@ def home_body():
           <h2>A local team that stays through the hard weeks.</h2>
           <p class="quote">"I'm honored that you're considering us to help care for your loved ones."</p>
           <p class="quote-by">Ranna Krawczyk, owner and founder</p>
-          <p>Families who write about Sunshine talk about flexibility, straight communication, and caregivers who become part of the household. That is the standard the Grants Pass, Medford, and Brookings offices hire and train for.</p>
-          <p><a class="btn btn-ghost" href="%s">Read our story</a></p>
+          <p>Families who write about Sunshine talk about flexibility, straight communication, and caregivers who become part of the household. That is the standard the Grants Pass and Medford offices hire and train for.</p>
+          <p><a class="btn btn-ghost" href="%s">Read our story</a> <a class="btn btn-ghost" href="%s">Meet the staff</a></p>
         </div>
       </div>
     </section>
@@ -1032,7 +1056,7 @@ def home_body():
       <div class="wrap">
         <div class="section-head">
           <div>
-            <p class="eyebrow">Three offices</p>
+            <p class="eyebrow">Two offices</p>
             <h2>Local numbers. Care at the house.</h2>
           </div>
           <p>The offices are where you reach a coordinator. The care happens at home.</p>
@@ -1067,7 +1091,9 @@ def home_body():
     %s
     """ % (
         href(depth, "/contact/"),
+        phones,
         href(depth, "/about/"),
+        href(depth, "/meet-the-staff/"),
         "".join(cards),
         href(depth, "/how-we-work/"),
         "".join(offices),
@@ -1124,7 +1150,7 @@ def services_body():
           <p>Saying this clearly is part of being trustworthy. Sunshine is not a doctor's office, a skilled home-health agency, or a hospice. Caregivers do not diagnose, prescribe, give injections, provide wound care, or deliver physical therapy.</p>
           <p>Medication help is reminders, plus tasks a nurse has trained and delegated. A nurse oversees that training, along with home-safety training. If a hospice nurse or a home-health therapist is already visiting, Sunshine handles the hours around those visits: meals, bathing, company, and a safe house.</p>
           <h2>Where care is provided</h2>
-          <p>Services are available from the <a href="%s">Grants Pass</a>, <a href="%s">Medford</a>, and <a href="%s">Brookings</a> offices, in the client's home across Josephine County, Jackson County, and the southern coast. The <a href="%s">consultation</a> confirms the address before anyone is scheduled.</p>
+          <p>Services are available from the <a href="%s">Grants Pass</a> and <a href="%s">Medford</a> offices, in the client's home across Josephine and Jackson Counties. The <a href="%s">consultation</a> confirms the address before anyone is scheduled.</p>
         </div>
         %s
       </div>
@@ -1135,7 +1161,6 @@ def services_body():
         "".join(cards),
         href(depth, "/locations/grants-pass/"),
         href(depth, "/locations/medford/"),
-        href(depth, "/locations/brookings/"),
         href(depth, "/how-we-work/"),
         side_card(depth),
         cta(depth),
@@ -1151,7 +1176,7 @@ def about_body():
         %s
         <p class="eyebrow">Family-owned since 2017</p>
         <h1>Sunshine was built by a local owner, not a franchise map.</h1>
-        <p class="lede">Ranna Krawczyk founded Sunshine In Home Care LLC in 2017 so Southern Oregon families could get steady, personal help at home. The company is still family-owned, with offices in Grants Pass, Medford, and Brookings.</p>
+        <p class="lede">Ranna Krawczyk founded Sunshine In Home Care LLC in 2017 so Southern Oregon families could get steady, personal help at home. The company is still family-owned, with offices in Grants Pass and Medford.</p>
       </div>
     </header>
     <section class="section">
@@ -1181,15 +1206,17 @@ def about_body():
         <h2>The people who do the work</h2>
         <p>Caregivers are background-checked and trained in personal care, dementia-aware communication, and home safety. They are not interchangeable. The match considers humor, quiet, language, pets, smoking households, and whether the shift is a morning in Medford or an overnight in Grants Pass.</p>
         <p>Office coordinators build the schedule and stay available when a visit needs to move. Families who have reviewed Sunshine publicly mention that communication, including staff who pick up the phone and solve the problem while the family is still on the line.</p>
-        <p>A photograph of Ranna and the working team belongs on this page. Until those pictures are ready, the scenes here show the kind of visit Sunshine is hired to provide. They are not photos of specific clients.</p>
-        <p><a class="btn btn-primary" href="%s">Schedule a Free In-Home Consultation</a> <a class="btn btn-ghost" href="%s">Caregiver jobs</a></p>
+        <p>A photograph of Ranna and the working team belongs with their names. Until those pictures are ready, <a href="%s">Meet the staff</a> holds a place for each person. The scenes on this page show the kind of visit Sunshine is hired to provide. They are not photos of specific clients.</p>
+        <p><a class="btn btn-primary" href="%s">Schedule a Free In-Home Consultation</a> <a class="btn btn-ghost" href="%s">Meet the staff</a> <a class="btn btn-ghost" href="%s">Caregiver jobs</a></p>
       </div>
     </section>
     %s
     """ % (
         crumbs_html(depth, [("Home", "/"), ("About", None)]),
         asset(depth, "images/porch.jpg"),
+        href(depth, "/meet-the-staff/"),
         href(depth, "/contact/"),
+        href(depth, "/meet-the-staff/"),
         href(depth, "/careers/"),
         cta(depth),
     )
@@ -1204,7 +1231,7 @@ def process_body():
         %s
         <p class="eyebrow">Free, and at your house</p>
         <h1>How a free in-home consultation becomes a care plan.</h1>
-        <p class="lede">Four steps. You will know the price and the person before care begins. If you need help the same day, call Grants Pass, Medford, or Brookings directly.</p>
+        <p class="lede">Four steps. You will know the price and the person before care begins. If you need help the same day, call Grants Pass or Medford directly.</p>
         <div class="btn-row">
           <a class="btn btn-primary" href="%s">Schedule a Free In-Home Consultation</a>
           <button class="btn btn-ghost js-call" type="button">Call Now</button>
@@ -1286,7 +1313,7 @@ def reviews_body():
     <section class="section band">
       <div class="wrap prose">
         <h2>Situations families bring to the first call</h2>
-        <p>These are patterns from the work, not quotations and not case files. A daughter in Medford needs three mornings a week because her father's shower has become a fall risk and she cannot leave work at 8 a.m. A Grants Pass spouse asks for two afternoons so she can go to her own appointments without leaving her husband, who has dementia, alone with the stove. A Brookings family coming home from surgery inland wants someone in the house for the first five nights. A son who lives out of state wants one caregiver, a written update, and a phone that is answered.</p>
+        <p>These are patterns from the work, not quotations and not case files. A daughter in Medford needs three mornings a week because her father's shower has become a fall risk and she cannot leave work at 8 a.m. A Grants Pass spouse asks for two afternoons so she can go to her own appointments without leaving her husband, who has dementia, alone with the stove. A family coming home from a Grants Pass or Medford hospital wants someone in the house for the first five nights. A son who lives out of state wants one caregiver, a written update, and a phone that is answered.</p>
         <p>If that sounds like your week, start with a <a href="%s">free in-home consultation</a>. The offices can also point you to the public review profiles if you want to read more before you call.</p>
       </div>
     </section>
@@ -1333,8 +1360,8 @@ def locations_body():
       <div class="wrap">
         %s
         <p class="eyebrow">Service area</p>
-        <h1>Home care offices in Grants Pass, Medford, and Brookings.</h1>
-        <p class="lede">Three offices. One family-owned agency. Care is delivered in the home across Josephine County, Jackson County, and the southern Curry County coast.</p>
+        <h1>Home care offices in Grants Pass and Medford.</h1>
+        <p class="lede">Two offices. One family-owned agency. Care is delivered in the home across Josephine and Jackson Counties.</p>
       </div>
     </header>
     <section class="section">
@@ -1343,7 +1370,7 @@ def locations_body():
     <section class="section band">
       <div class="wrap prose">
         <h2>Towns we regularly reach</h2>
-        <p>From Grants Pass: Merlin, Rogue River, Cave Junction, Wilderville, Murphy, Selma, Williams, Wolf Creek, and the Illinois Valley. From Medford: Ashland, Central Point, Eagle Point, White City, Phoenix, Talent, Jacksonville, Gold Hill, and Shady Cove. From Brookings: Harbor and nearby coast communities.</p>
+        <p>From Grants Pass: Merlin, Rogue River, Cave Junction, Wilderville, Murphy, Selma, Williams, Wolf Creek, and the Illinois Valley. From Medford: Ashland, Central Point, Eagle Point, White City, Phoenix, Talent, Jacksonville, Gold Hill, and Shady Cove.</p>
         <p>If you live between these towns, call the nearest office and give the address. A coordinator would rather confirm the drive before you take time for a consultation.</p>
         <p>Looking for a service first? Start with <a href="%s">personal care</a>, <a href="%s">dementia care</a>, or <a href="%s">24/7 care</a>, then choose the office.</p>
       </div>
@@ -1368,15 +1395,9 @@ LOCATION_COPY = {
     },
     "medford": {
         "h1": "Home care in Medford, Oregon",
-        "lead": "The Medford office on Heathrow Way coordinates in-home care across the Rogue Valley, from Ashland and Jacksonville to Eagle Point, White City, and Shady Cove.",
-        "story": "Medford is where many Rogue Valley specialists are, and it is where adult children often live while a parent is still in Central Point, Phoenix, or Talent. The Heathrow Way office is the place to start that conversation. Care itself happens in the living room: meals, bathing, a ride back from an appointment, or an overnight after a discharge.",
+        "lead": "The Medford office at 107 E Main Street coordinates in-home care across the Rogue Valley, from Ashland and Jacksonville to Eagle Point, White City, and Shady Cove.",
+        "story": "Medford is where many Rogue Valley specialists are, and it is where adult children often live while a parent is still in Central Point, Phoenix, or Talent. The office at 107 E Main Street is the place to start that conversation. Care itself happens in the living room: meals, bathing, a ride back from an appointment, or an overnight after a discharge.",
         "day": "Valley schedules have to survive traffic and a long specialist day. A caregiver might cook breakfast in east Medford, drive to a follow-up, and still leave the kitchen fit to use. Families in Ashland and Jacksonville use the same Medford team when they want one agency that already knows both ends of the valley. Short visits, respite for a spouse, and 24-hour care are all arranged from this office.",
-    },
-    "brookings": {
-        "h1": "Home care in Brookings, Oregon",
-        "lead": "The Brookings office on Lower Harbor Road brings the same family-owned care to the southern Oregon coast, so people do not have to leave Curry County to get help at home.",
-        "story": "Brookings is a different drive, a different week, and the same problem. Someone wants to stay in the house near the harbor, and the family cannot cover every hour. Sunshine's coast office is the local number for that request. Coordinators here know that a specialist visit may mean a longer day, and that a storm week is a bad time to be alone.",
-        "day": "Plans from this office include personal care, companionship, meals and errands in town, respite for a spouse, and recovery support when someone comes home from a procedure in the valley. If a situation needs 24-hour care, ask directly. The consultation will say whether the home and the schedule can support it, and what it will cost.",
     },
 }
 
@@ -1493,7 +1514,7 @@ def contact_body():
         %s
         <p class="eyebrow">Free consultation</p>
         <h1>Call now, or ask for a free in-home visit.</h1>
-        <p class="lede">A coordinator from Grants Pass, Medford, or Brookings will talk with you about the person, the house, and the hours. If the need is today, use the phone.</p>
+        <p class="lede">A coordinator from Grants Pass or Medford will talk with you about the person, the house, and the hours. If the need is today, use the phone.</p>
       </div>
     </header>
     <section class="section">
@@ -1558,7 +1579,7 @@ def careers_body():
     <header class="page-hero">
       <div class="wrap">
         %s
-        <p class="eyebrow">Grants Pass, Medford, and Brookings</p>
+        <p class="eyebrow">Grants Pass and Medford</p>
         <h1>Caregiver jobs with a family-owned agency.</h1>
         <p class="lede">Sunshine hires people who show up, speak kindly, and can be trusted in someone else's kitchen. Training is provided. A nurse oversees medication, delegation, and home-safety training.</p>
       </div>
@@ -1576,7 +1597,7 @@ def careers_body():
             <li>Willingness to complete background screening and training</li>
             <li>Respect for the fact that you are a guest in the house</li>
           </ul>
-          <p>Experience helps and is not always required. The office would rather teach a dependable person than hire a résumé that does not show up. Pay and openings change, so ask what is current in Grants Pass, Medford, or Brookings when you apply. This page does not list a rate that might already be out of date.</p>
+          <p>Experience helps and is not always required. The office would rather teach a dependable person than hire a résumé that does not show up. Pay and openings change, so ask what is current in Grants Pass or Medford when you apply. This page does not list a rate that might already be out of date.</p>
           <h2>How to apply</h2>
           <p>Send the form, or call the office nearest you and say you want to work. Please do not use the family consultation line to drop in on a client home.</p>
         </div>
@@ -1644,12 +1665,83 @@ def howto_ld():
         "@context": "https://schema.org",
         "@type": "HowTo",
         "name": "How to start in-home care with Sunshine In Home Care",
-        "description": "Four steps from the first call to a matched caregiver in Grants Pass, Medford, or Brookings.",
+        "description": "Four steps from the first call to a matched caregiver in Grants Pass or Medford.",
         "step": [
             {"@type": "HowToStep", "position": i, "name": name, "text": text}
             for i, (name, text) in enumerate(steps, 1)
         ],
     }
+
+
+def staff_card(depth, person):
+    name = person["name"].strip()
+    role = person["role"].strip()
+    office = person["office"].strip()
+    bio = person["bio"].strip()
+    photo = person["photo"].strip()
+    initials = person["initials"].strip()
+    if photo and name:
+        frame = '<img src="%s" width="800" height="1000" alt="%s">' % (
+            asset(depth, photo),
+            esc("Portrait of " + name),
+        )
+    elif initials and name:
+        frame = '<span class="staff-initials" aria-hidden="true">%s</span>' % esc(initials)
+    else:
+        frame = "<span>Photo coming soon</span>"
+    klass = "staff-card" if name else "staff-card is-placeholder"
+    kicker = '<p class="staff-kicker">%s</p>' % esc(office) if office else ""
+    return """
+    <article class="%s">
+      <div class="staff-photo">%s</div>
+      <div class="staff-body">
+        %s
+        <h3>%s</h3>
+        <p class="staff-role">%s</p>
+        <p>%s</p>
+      </div>
+    </article>
+    """ % (
+        klass,
+        frame,
+        kicker,
+        esc(name) if name else "Name coming soon",
+        esc(role) if role else "Role coming soon",
+        esc(bio) if bio else "Bio coming soon.",
+    )
+
+
+def staff_body():
+    url = "/meet-the-staff/"
+    depth = depth_of(url)
+    cards = "".join(staff_card(depth, person) for person in STAFF)
+    return """
+    <header class="page-hero">
+      <div class="wrap">
+        %s
+        <p class="eyebrow">Grants Pass and Medford</p>
+        <h1>Meet the staff.</h1>
+        <p class="lede">These are the people who answer the phone and come to the house. Ranna Krawczyk still owns the company she started in 2017. Photos and bios for the rest of the team are on the way.</p>
+      </div>
+    </header>
+    <section class="section">
+      <div class="wrap staff-grid">%s</div>
+    </section>
+    <section class="section band">
+      <div class="wrap prose">
+        <h2>The work behind the names</h2>
+        <p>Caregivers are background-checked and trained before they work alone in a home. A nurse oversees training in medication support, delegation, and home safety. Office coordinators build the schedule and stay available when a visit needs to move.</p>
+        <p>Families who want care should start with a <a href="%s">free in-home consultation</a>. If you want to work with the team, the <a href="%s">careers page</a> is the right door.</p>
+      </div>
+    </section>
+    %s
+    """ % (
+        crumbs_html(depth, [("Home", "/"), ("Meet the staff", None)]),
+        cards,
+        href(depth, "/contact/"),
+        href(depth, "/careers/"),
+        cta(depth),
+    )
 
 
 def pages():
@@ -1671,7 +1763,7 @@ def pages():
     add(
         "/",
         "Home Care in Grants Pass & Medford | Sunshine In Home Care",
-        "Family-owned non-medical home care since 2017. Personal care, dementia support, and 24/7 care in Grants Pass, Medford, and Brookings. Call for a free in-home visit.",
+        "Family-owned non-medical home care since 2017. Personal care, dementia support, and 24/7 care in Grants Pass and Medford. Call for a free in-home visit.",
         "home",
         home_body(),
         [organization_ld()],
@@ -1680,7 +1772,7 @@ def pages():
     add(
         "/services/",
         "In-Home Care Services | Sunshine In Home Care",
-        "Personal care, Alzheimer's support, 24/7 care, surgery recovery, companionship, meals, and respite in Grants Pass, Medford, and Brookings.",
+        "Personal care, Alzheimer's support, 24/7 care, surgery recovery, companionship, meals, and respite in Grants Pass and Medford.",
         "services",
         services_body(),
         [crumbs_ld([("Home", "/"), ("Services", None)], "/services/")],
@@ -1691,10 +1783,18 @@ def pages():
     add(
         "/about/",
         "About Sunshine In Home Care | Family-Owned Since 2017",
-        "Ranna Krawczyk founded Sunshine In Home Care LLC in 2017. Meet the family-owned team behind care in Grants Pass, Medford, and Brookings.",
+        "Ranna Krawczyk founded Sunshine In Home Care LLC in 2017. Meet the family-owned team behind care in Grants Pass and Medford.",
         "about",
         about_body(),
         [crumbs_ld([("Home", "/"), ("About", None)], "/about/")],
+    )
+    add(
+        "/meet-the-staff/",
+        "Meet the Staff | Sunshine In Home Care",
+        "Meet the people at family-owned Sunshine In Home Care in Grants Pass and Medford. Photos and bios are being added.",
+        "team",
+        staff_body(),
+        [crumbs_ld([("Home", "/"), ("Meet the staff", None)], "/meet-the-staff/")],
     )
     add(
         "/how-we-work/",
@@ -1715,7 +1815,7 @@ def pages():
     add(
         "/locations/",
         "Home Care Offices in Southern Oregon | Sunshine",
-        "Sunshine In Home Care offices in Grants Pass, Medford, and Brookings. Phone numbers, addresses, and the towns each office serves.",
+        "Sunshine In Home Care offices in Grants Pass and Medford. Phone numbers, addresses, and the towns each office serves.",
         "locations",
         locations_body(),
         [crumbs_ld([("Home", "/"), ("Locations", None)], "/locations/")],
@@ -1738,7 +1838,7 @@ def pages():
     add(
         "/contact/",
         "Schedule a Free In-Home Consultation | Sunshine",
-        "Call Sunshine In Home Care in Grants Pass, Medford, or Brookings, or request a free in-home consultation. No obligation.",
+        "Call Sunshine In Home Care in Grants Pass or Medford, or request a free in-home consultation. No obligation.",
         "contact",
         contact_body(),
         [crumbs_ld([("Home", "/"), ("Contact", None)], "/contact/")],
@@ -1746,7 +1846,7 @@ def pages():
     add(
         "/faq/",
         "Home Care FAQ | Cost, Hours & Service Area",
-        "Answers on home care cost, minimum hours, payment, caregiver matching, and non-medical scope in Grants Pass, Medford, and Brookings.",
+        "Answers on home care cost, minimum hours, payment, caregiver matching, and non-medical scope in Grants Pass and Medford.",
         "faq",
         faq_body(),
         [
@@ -1768,7 +1868,7 @@ def pages():
     add(
         "/careers/",
         "Caregiver Jobs in Southern Oregon | Sunshine In Home Care",
-        "Apply for caregiver work with family-owned Sunshine In Home Care in Grants Pass, Medford, and Brookings. Training and nurse oversight included.",
+        "Apply for caregiver work with family-owned Sunshine In Home Care in Grants Pass and Medford. Training and nurse oversight included.",
         "careers",
         careers_body(),
         [crumbs_ld([("Home", "/"), ("Careers", None)], "/careers/")],

@@ -166,8 +166,7 @@
       "<p>The fastest way to reach a person is still the phone. If you would rather write, use the email button and your mail app will open with this request filled in.</p>" +
       "<p><a class=\"btn btn-primary\" href=\"" + mailto + "\">Email this request</a></p>" +
       "<p><a href=\"tel:+15416590862\">Grants Pass (541) 659-0862</a><br>" +
-      "<a href=\"tel:+15415001197\">Medford (541) 500-1197</a><br>" +
-      "<a href=\"tel:+15412549099\">Brookings (541) 254-9099</a></p>";
+      "<a href=\"tel:+15415001197\">Medford (541) 500-1197</a></p>";
     form.prepend(box);
     box.scrollIntoView({ behavior: "smooth", block: "center" });
   }
