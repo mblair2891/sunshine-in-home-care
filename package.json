@@ -2,18 +2,23 @@
   "name": "sunshine-in-home-care",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --turbopack",
+    "build": "next build --turbopack",
+    "preview": "opennextjs-cloudflare build && node scripts/copy-static-assets.mjs && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && node scripts/copy-static-assets.mjs && opennextjs-cloudflare deploy",
     "start": "next start",
-    "seed": "prisma db push && tsx prisma/seed.ts",
+    "seed": "tsx prisma/seed.ts",
+    "db:sql": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script --output migrations/0001_init.sql",
     "test": "tsx --test lib/*.test.ts",
-    "predev": "prisma generate && prisma db push && tsx prisma/seed.ts",
-    "prebuild": "prisma generate && prisma db push && tsx prisma/seed.ts",
-    "prestart": "prisma generate && prisma db push && tsx prisma/seed.ts",
+    "predev": "prisma generate",
+    "prebuild": "prisma generate",
+    "prestart": "prisma generate",
     "postinstall": "prisma generate"
   },
   "dependencies": {
-    "@prisma/client": "^6.7.0",
+    "@opennextjs/cloudflare": "^1.21.2",
+    "@prisma/adapter-d1": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "bcryptjs": "^3.0.2",
     "jose": "^6.0.11",
     "next": "^15.3.2",
@@ -23,12 +28,14 @@
     "zod": "^3.25.20"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.15.17",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5",
-    "prisma": "^6.7.0",
+    "prisma": "^7.10.1",
     "tsx": "^4.19.4",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "wrangler": "^4.176.0"
   }
 }

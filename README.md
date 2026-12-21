@@ -56,12 +56,16 @@ The public pages stay the same HTML design. A signed-in editor at `/admin` updat
 cp .env.example .env
 ```
 
-Set `AUTH_SECRET` to a long random string (`openssl rand -base64 32`). Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 10 characters). Then:
+Set `AUTH_SECRET` to a long random string (`openssl rand -base64 32`). Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 10 characters). The editor stores its data in a local Cloudflare D1 database, not a `DATABASE_URL` file. Create the tables, then seed the first admin:
 
 ```bash
 npm install
+npx wrangler d1 migrations apply sunshine-in-home-care --local
+npm run seed
 npm run dev
 ```
+
+`npm run dev` uses Turbopack. The Cloudflare Prisma client ships a Wasm query compiler, and the default Next.js webpack build does not load that file.
 
 Open [http://127.0.0.1:3000/admin](http://127.0.0.1:3000/admin). The public site is [http://127.0.0.1:3000/](http://127.0.0.1:3000/).
 
@@ -139,13 +143,56 @@ A webhook receives JSON like this. The resume file is not included.
 
 Consultation and referral events include the same contact fields plus the form details. Point the URL at your CRM, marketing tool, or hiring system. Those tools differ, so the site sends a plain JSON POST rather than a private integration for each one.
 
-### Run it in production
+### Run it on Cloudflare
 
-Use a host that keeps a disk and has Node.js and Python 3. `DATABASE_URL` points at a SQLite file on that disk (`file:../data/site.db` is relative to the `prisma` folder). Copy `.env` to the server with a new `AUTH_SECRET`, a real admin password, and `SEED_DEMO_USERS=false`. Then `npm install`, `npm run build`, and `npm start`.
+The admin, chatbot, applications, and roles use Cloudflare D1. The binding name is `DB` in `wrangler.toml`. Production does not read `DATABASE_URL`.
 
-Saving updates the database immediately. The public pages are rendered with that data and are not cached, so a refresh shows the change. The same save also rewrites `content/site.json` and the static HTML when the server can write those files.
+Create the database once and paste the printed `database_id` into `wrangler.toml`:
 
-Do not commit `.env` or the SQLite file.
+```bash
+npx wrangler d1 create sunshine-in-home-care
+```
+
+The checked-in id is a placeholder. Local `--local` commands use the database name. Remote commands need the real id.
+
+Schema changes are SQL files in `migrations/`. Prisma does not push the schema to D1. Generate SQL from `prisma/schema.prisma`, then apply it with Wrangler:
+
+```bash
+npx prisma migrate diff \
+  --from-empty \
+  --to-schema prisma/schema.prisma \
+  --script \
+  --output migrations/0001_init.sql
+
+npx wrangler d1 migrations apply sunshine-in-home-care --local
+npx wrangler d1 migrations apply sunshine-in-home-care --remote
+```
+
+`--from-empty` is only for a database that has no tables yet. For a later change, copy the current schema, edit `prisma/schema.prisma`, and diff the copy:
+
+```bash
+npx prisma migrate diff \
+  --from-schema prisma/schema.previous.prisma \
+  --to-schema prisma/schema.prisma \
+  --script \
+  --output migrations/0002_change_name.sql
+```
+
+Apply that file with the same `wrangler d1 migrations apply` commands. `npm run db:sql` regenerates `migrations/0001_init.sql` from an empty database. Do not run it again after the first migration has been applied.
+
+Set secrets before the first request that should create an admin. `SEED_DEMO_USERS` must be `false` on the public Worker.
+
+```bash
+npx wrangler secret put AUTH_SECRET
+npx wrangler secret put ADMIN_EMAIL
+npx wrangler secret put ADMIN_PASSWORD
+```
+
+`npm run preview` builds the Worker and opens it locally. `npm run deploy` builds and deploys it. On Cloudflare Workers Builds, set the build command to `npx opennextjs-cloudflare build` and the deploy command to `npx wrangler deploy`.
+
+Saving in the admin updates D1 immediately. The public HTML is still built by `scripts/build_site.py` on a machine with Python. That step does not run inside the Worker. `npm run preview` and `npm run deploy` copy the built HTML, CSS, and images into the Worker assets after the OpenNext build. Run `python3 scripts/build_site.py` before a deploy when the public pages should include the latest saved text. On your own computer, `npm run dev` still rebuilds a page from D1 when Python is available.
+
+Do not commit `.env`. The local D1 state lives in `.wrangler/` and is not committed. `prisma.config.ts` points the Prisma CLI at `data/prisma-cli.db` only so `prisma migrate diff` can run. The Worker does not open that file.
 
 ## Before this replaces the live site
 

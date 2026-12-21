@@ -1,0 +1,28 @@
+# Sunshine In Home Care on Cloudflare Workers (OpenNext).
+#
+# Create the D1 database once, then replace database_id with the id it prints:
+#   npx wrangler d1 create sunshine-in-home-care
+#
+# Build SQL from prisma/schema.prisma and apply it (see the README):
+#   npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script --output migrations/0001_init.sql
+#   npx wrangler d1 migrations apply sunshine-in-home-care --local
+#   npx wrangler d1 migrations apply sunshine-in-home-care --remote
+
+name = "sunshine-in-home-care"
+main = ".open-next/worker.js"
+compatibility_date = "2026-12-20"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+# / and /careers/ serve index.html from the copied public site.
+html_handling = "auto-trailing-slash"
+not_found_handling = "none"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sunshine-in-home-care"
+# Placeholder until `wrangler d1 create` prints a real id. Local --local
+# commands use database_name. Remote commands need the id from that command.
+database_id = "00000000-0000-0000-0000-000000000000"

@@ -13,3 +13,7 @@ data/*.db-journal
 data/uploads/
 prisma/*.db
 prisma/*.db-journal
+generated/prisma
+generated/prisma-node
+.open-next
+.wrangler

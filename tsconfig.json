@@ -25,6 +25,9 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@cloudflare/workers-types": [
+        "./types/d1-types.ts"
       ]
     }
   },

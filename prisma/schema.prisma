@@ -1,10 +1,24 @@
+// Cloudflare D1 speaks SQLite. The Worker opens it through the `DB`
+// binding and @prisma/adapter-d1. Production does not use DATABASE_URL.
+// runtime = "cloudflare" keeps the query compiler from compiling Wasm
+// at request time, which Workers reject.
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  runtime  = "cloudflare"
+}
+
+// `npm run seed` and other Node scripts cannot load the Cloudflare query
+// compiler. This second client is only for those scripts. The Worker uses
+// the generator above.
+generator node {
+  provider = "prisma-client"
+  output   = "../generated/prisma-node"
+  runtime  = "nodejs"
 }
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 model User {

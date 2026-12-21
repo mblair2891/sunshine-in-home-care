@@ -11,7 +11,7 @@ export async function getSettings(): Promise<StoredSettings> {
   let row = await prisma.siteSettings.findUnique({ where: { id: "site" } });
   if (!row) {
     const { seedDatabase } = await import("./seed");
-    await seedDatabase();
+    await seedDatabase(prisma);
     row = await prisma.siteSettings.findUnique({ where: { id: "site" } });
   }
   if (!row) {

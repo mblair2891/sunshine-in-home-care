@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/logout-button";
 import { getCurrentUser } from "@/lib/session";
 
+// The panel reads D1 on each request. Do not prerender it at build time.
+export const dynamic = "force-dynamic";
+
 const labels: Record<string, string> = {
   ADMIN: "Admin",
   MANAGER: "Manager",

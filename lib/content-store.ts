@@ -15,7 +15,7 @@ export async function getContent(): Promise<StoredContent> {
   let row = await prisma.siteContent.findUnique({ where: { id: "site" } });
   if (!row) {
     const { seedDatabase } = await import("./seed");
-    await seedDatabase();
+    await seedDatabase(prisma);
     row = await prisma.siteContent.findUnique({ where: { id: "site" } });
   }
   if (!row) throw new Error("Site content is not in the database");

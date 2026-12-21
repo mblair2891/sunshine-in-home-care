@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { readFile, stat } from "fs/promises";
 import path from "path";
 import { renderPublicPage } from "@/lib/render-public";
@@ -46,16 +47,35 @@ async function serveFile(relative: string) {
   }
 }
 
-export async function GET(_request: Request, context: { params: Promise<{ path?: string[] }> }) {
+// Workers cannot run scripts/build_site.py. The files copied into
+// .open-next/assets are the public pages for that deploy.
+async function builtAsset(request: Request) {
+  try {
+    const { env } = getCloudflareContext();
+    if (!env.ASSETS) return null;
+    const response = await env.ASSETS.fetch(request);
+    return response.status === 404 ? null : response;
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const { path: parts = [] } = await context.params;
   const joined = parts.join("/");
   if (parts.some((part) => !part || part === "." || part === "..") || joined.includes("..")) {
     return new Response("Not found", { status: 404 });
   }
 
-  if (joined === "favicon.ico") return serveFile("favicon.svg");
+  if (joined === "favicon.ico") {
+    const file = await serveFile("favicon.svg");
+    if (file.status !== 404) return file;
+    return (await builtAsset(request)) ?? file;
+  }
   if (ROOT_FILES.has(joined) || /^(?:css|js|images)\/[A-Za-z0-9._/-]+$/.test(joined)) {
-    return serveFile(joined);
+    const file = await serveFile(joined);
+    if (file.status !== 404) return file;
+    return (await builtAsset(request)) ?? file;
   }
 
   const pagePath = parts.length === 0 ? "/" : `/${parts.join("/")}/`;
@@ -73,6 +93,8 @@ export async function GET(_request: Request, context: { params: Promise<{ path?:
       },
     });
   } catch (error) {
+    const asset = await builtAsset(request);
+    if (asset) return asset;
     console.error(error);
     return new Response("The page could not be built. This server needs Python 3.", {
       status: 500,
