@@ -1,0 +1,152 @@
+{
+  "businessName": "Sunshine In Home Care LLC",
+  "email": "sunshine.inhomecare07@outlook.com",
+  "tagline": "To care for those who once cared for us is one of the highest honors.",
+  "heroTitle": "Home care in Grants Pass and Medford.",
+  "heroLede": "Sunshine In Home Care is the family-owned team Ranna Krawczyk started in 2017. Caregivers help with personal care, dementia, meals, and around-the-clock support so someone can stay in their own home.",
+  "contactLede": "A coordinator from Grants Pass or Medford will talk with you about the person, the house, and the hours. If the need is today, use the phone.",
+  "hoursSummary": "Monday–Friday, 9:00 a.m. to 5:00 p.m.",
+  "hours": [
+    {
+      "day": "Monday",
+      "closed": false,
+      "open": "09:00",
+      "close": "17:00"
+    },
+    {
+      "day": "Tuesday",
+      "closed": false,
+      "open": "09:00",
+      "close": "17:00"
+    },
+    {
+      "day": "Wednesday",
+      "closed": false,
+      "open": "09:00",
+      "close": "17:00"
+    },
+    {
+      "day": "Thursday",
+      "closed": false,
+      "open": "09:00",
+      "close": "17:00"
+    },
+    {
+      "day": "Friday",
+      "closed": false,
+      "open": "09:00",
+      "close": "17:00"
+    },
+    {
+      "day": "Saturday",
+      "closed": true,
+      "open": "",
+      "close": ""
+    },
+    {
+      "day": "Sunday",
+      "closed": true,
+      "open": "",
+      "close": ""
+    }
+  ],
+  "emergencyContactName": "",
+  "emergencyContactPhone": "",
+  "offices": [
+    {
+      "slug": "grants-pass",
+      "city": "Grants Pass",
+      "street": "777 NE 7th St Suite 103",
+      "region": "OR",
+      "zip": "97526",
+      "phone": "(541) 659-0862",
+      "tel": "+15416590862",
+      "fax": "(541) 295-8290",
+      "county": "",
+      "communities": "",
+      "intro": ""
+    },
+    {
+      "slug": "medford",
+      "city": "Medford",
+      "street": "107 E Main St #23",
+      "region": "OR",
+      "zip": "97501",
+      "phone": "(541) 500-1197",
+      "tel": "+15415001197",
+      "fax": "(541) 500-1198",
+      "county": "",
+      "communities": "",
+      "intro": ""
+    }
+  ],
+  "services": [
+    {
+      "slug": "personal-care",
+      "name": "Personal Care",
+      "nav": "Personal Care",
+      "description": "Dignified help with bathing, dressing, grooming, and daily routines in Grants Pass and Medford. Schedule a free in-home consultation.",
+      "lead": "Bathing, dressing, grooming, and getting through the morning are private tasks. Sunshine caregivers help with them in the person's own bathroom and bedroom, at their pace, so they can stay in the home they already know."
+    },
+    {
+      "slug": "alzheimers-dementia-care",
+      "name": "Alzheimer's & Dementia Care",
+      "nav": "Alzheimer's & Dementia Care",
+      "description": "Patient in-home dementia care in Josephine and Jackson Counties. Consistent caregivers, calm routines, and a nurse-supervised team.",
+      "lead": "A person living with Alzheimer's or another dementia usually does better in the rooms they already recognize. Sunshine provides patient, non-medical support at home, and keeps the family informed when the day was hard."
+    },
+    {
+      "slug": "live-in-care",
+      "name": "24/7 & Live-In Care",
+      "nav": "24/7 & Live-In Care",
+      "description": "Overnight, live-in, and around-the-clock home care in Grants Pass and Medford. A free visit explains which schedule actually fits.",
+      "lead": "Some homes need a person there at night, or all day, not a short morning visit. Sunshine arranges awake overnight care, 24-hour coverage, and live-in care across Josephine and Jackson Counties."
+    },
+    {
+      "slug": "surgery-recovery",
+      "name": "Surgery Recovery & Transitional Care",
+      "nav": "Surgery Recovery",
+      "description": "Non-medical help after surgery or a hospital stay in Grants Pass and Medford. Meals, rides, personal care, and a safer first week home.",
+      "lead": "The ride home from the hospital is often the easy part. The hard part is the first shower, the meal nobody feels like cooking, and the follow-up appointment on Thursday. Sunshine bridges that stretch with non-medical care at home."
+    },
+    {
+      "slug": "companionship",
+      "name": "Companionship",
+      "nav": "Companionship",
+      "description": "Conversation, outings, and a steady presence for older adults in Grants Pass and Medford. A free in-home consultation starts the match.",
+      "lead": "Loneliness is not a small problem. A regular caregiver who talks, plays cards, takes a walk, and notices when something is wrong can change the shape of a week for an older adult living alone."
+    },
+    {
+      "slug": "housekeeping-meal-prep",
+      "name": "Housekeeping, Meals & Errands",
+      "nav": "Housekeeping, Meals & Errands",
+      "description": "Light housekeeping, home-cooked meals, laundry, errands, and rides in Grants Pass and Medford. Free in-home consultation.",
+      "lead": "The house falls behind before a person is ready to leave it. Sunshine caregivers cook, do laundry, keep the main rooms livable, run errands, and drive to appointments, alongside personal care or on their own."
+    },
+    {
+      "slug": "respite-care",
+      "name": "Respite Care",
+      "nav": "Respite Care",
+      "description": "Short-term in-home respite in Grants Pass and Medford so a family caregiver can rest, travel, or keep an appointment. Free consultation.",
+      "lead": "The person who has been doing everything also needs a doctor's appointment, a night of sleep, or a week out of town. Respite care puts a Sunshine caregiver in the home so that break is real, and the person receiving care is not left with a stranger who was never introduced."
+    }
+  ],
+  "testimonials": [
+    {
+      "quote": "\"Very flexible with schedule, great communication… very friendly and have great staff.\"",
+      "attribution": "Megan Harris, published review"
+    },
+    {
+      "quote": "\"Amazing, caring, and helpful team. Huge shout out to Bree who is always quick to answer the phone and jump in with solutions.\"",
+      "attribution": "Caycee Miessler, published review"
+    },
+    {
+      "quote": "Families describe caregivers who stay long enough to learn the house, and an office that changes a shift without making the family manage the puzzle alone.",
+      "attribution": "A theme that shows up again and again in public comments"
+    },
+    {
+      "quote": "Reliability, in these reviews, is not a perfect week. It is a team that is still there when dementia, a hospital stay, or a family emergency scrambles the plan.",
+      "attribution": "What \"reliable\" means to the people who write in"
+    }
+  ]
+}

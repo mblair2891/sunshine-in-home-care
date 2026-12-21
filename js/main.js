@@ -3,7 +3,10 @@
    Until then, a valid form opens the visitor's email app with the request. */
 (function () {
   var FORM_ENDPOINT = "";
-  var AGENCY_EMAIL = "sunshine.inhomecare07@outlook.com";
+  var mailLink = document.querySelector(".site-footer a[href^='mailto:']");
+  var AGENCY_EMAIL = mailLink
+    ? mailLink.getAttribute("href").replace(/^mailto:/i, "").split("?")[0]
+    : "sunshine.inhomecare07@outlook.com";
 
   var header = document.querySelector("[data-header]");
   var toggle = document.querySelector("[data-nav-toggle]");
@@ -87,12 +90,14 @@
         if (firstInvalid) firstInvalid.focus();
         return;
       }
-      var data = formData(form);
-      if (FORM_ENDPOINT) {
-        submitRemote(form, data);
-      } else {
-        showSuccess(form, data);
+      var kind = form.getAttribute("data-sunshine-form") || "consultation";
+      if (kind === "application") {
+        submitApplication(form);
+        return;
       }
+      var data = formData(form);
+      var endpoint = kind === "referral" ? "/api/public/referral" : "/api/public/consultation";
+      submitJson(form, data, endpoint);
     });
   });
 
@@ -101,8 +106,7 @@
     form.querySelectorAll("[aria-invalid]").forEach(function (field) {
       field.removeAttribute("aria-invalid");
     });
-    var old = form.querySelector(".form-success");
-    if (old) old.remove();
+    form.querySelectorAll(".form-success, .form-error").forEach(function (node) { node.remove(); });
   }
 
   function setError(field, message) {
@@ -135,12 +139,36 @@
       ok = false;
     }
 
-    var phone = form.querySelector("input[type='tel']");
-    if (phone && phone.value.trim()) {
-      var digits = phone.value.replace(/\D/g, "");
-      if (digits.length < 10) {
+    form.querySelectorAll("input[type='tel']").forEach(function (phone) {
+      if (!phone.value.trim()) return;
+      if (phone.value.replace(/\D/g, "").length < 10) {
         setError(phone, "Enter a 10-digit phone number so we can reach you.");
         ok = false;
+      }
+    });
+    if (form.getAttribute("data-sunshine-form") === "application") {
+      var boxes = form.querySelectorAll("input[name='availability']");
+      var any = false;
+      boxes.forEach(function (box) { if (box.checked) any = true; });
+      if (boxes.length && !any) {
+        setError(boxes[0], "Choose at least one time of day you can work.");
+        ok = false;
+      }
+      var file = form.querySelector("input[type='file']");
+      if (file) {
+        if (!file.files || !file.files.length) {
+          setError(file, "Attach a resume as a PDF or Word file.");
+          ok = false;
+        } else {
+          var resume = file.files[0];
+          if (!/\.(pdf|doc|docx)$/i.test(resume.name)) {
+            setError(file, "Use a PDF, DOC, or DOCX file.");
+            ok = false;
+          } else if (resume.size > 5 * 1024 * 1024) {
+            setError(file, "That file is larger than 5 MB.");
+            ok = false;
+          }
+        }
       }
     }
     return ok;
@@ -161,12 +189,12 @@
     box.className = "form-success";
     box.setAttribute("role", "status");
     var mailto = buildMailto(data);
+    var phones = document.querySelector(".utility-phones");
     box.innerHTML =
       "<h3>Your request is ready to send.</h3>" +
       "<p>The fastest way to reach a person is still the phone. If you would rather write, use the email button and your mail app will open with this request filled in.</p>" +
       "<p><a class=\"btn btn-primary\" href=\"" + mailto + "\">Email this request</a></p>" +
-      "<p><a href=\"tel:+15416590862\">Grants Pass (541) 659-0862</a><br>" +
-      "<a href=\"tel:+15415001197\">Medford (541) 500-1197</a></p>";
+      "<p>" + (phones ? phones.innerHTML : "") + "</p>";
     form.prepend(box);
     box.scrollIntoView({ behavior: "smooth", block: "center" });
   }
@@ -179,6 +207,62 @@
       return key + ": " + data[key];
     });
     return "mailto:" + AGENCY_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\n"));
+  }
+
+  function showError(form, message) {
+    var box = document.createElement("div");
+    box.className = "form-error";
+    box.setAttribute("role", "alert");
+    box.textContent = message;
+    form.prepend(box);
+  }
+
+  function submitJson(form, data, endpoint) {
+    var button = form.querySelector("[type='submit']");
+    if (button) button.disabled = true;
+    fetch(endpoint, {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (body) {
+        if (!response.ok) throw new Error(body.error || "Request failed");
+        form.reset();
+        var box = document.createElement("div");
+        box.className = "form-success";
+        box.setAttribute("role", "status");
+        box.innerHTML = "<h3>Thank you. The office has your message.</h3><p>If you need help today, call the office nearest you.</p>";
+        form.prepend(box);
+      });
+    }).catch(function (error) {
+      if (endpoint.indexOf("consultation") !== -1) showSuccess(form, data);
+      else showError(form, error.message || "The form could not be sent. Please call the office.");
+    }).finally(function () {
+      if (button) button.disabled = false;
+    });
+  }
+
+  function submitApplication(form) {
+    var button = form.querySelector("[type='submit']");
+    if (button) button.disabled = true;
+    fetch("/api/public/apply", { method: "POST", body: new FormData(form) })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (body) {
+          if (!response.ok) throw new Error(body.error || "The application could not be sent.");
+          form.reset();
+          var box = document.createElement("div");
+          box.className = "form-success";
+          box.setAttribute("role", "status");
+          box.innerHTML = "<h3>Your application is in.</h3><p>The office will read it and contact you. If you do not hear back in a few days, call.</p>";
+          form.prepend(box);
+        });
+      })
+      .catch(function (error) {
+        showError(form, error.message || "The application could not be sent. Please call the office.");
+      })
+      .finally(function () {
+        if (button) button.disabled = false;
+      });
   }
 
   function submitRemote(form, data) {

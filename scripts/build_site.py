@@ -3,6 +3,7 @@
 
 import json
 import re
+import sys
 from html import escape as esc
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -291,6 +292,336 @@ FAQS = [
     ),
 ]
 
+# Editable business facts. content/site.json overrides these when present.
+# The Next.js admin writes that file and the database copy of the same shape.
+CONTENT = {
+    "businessName": "Sunshine In Home Care LLC",
+    "email": EMAIL,
+    "tagline": "To care for those who once cared for us is one of the highest honors.",
+    "heroTitle": "Home care in Grants Pass and Medford.",
+    "heroLede": "Sunshine In Home Care is the family-owned team Ranna Krawczyk started in 2017. Caregivers help with personal care, dementia, meals, and around-the-clock support so someone can stay in their own home.",
+    "contactLede": "A coordinator from Grants Pass or Medford will talk with you about the person, the house, and the hours. If the need is today, use the phone.",
+    "hoursSummary": "Monday–Friday, 9:00 a.m. to 5:00 p.m.",
+    "hours": [],
+    "emergencyContactName": "",
+    "emergencyContactPhone": "",
+    "testimonials": [],
+}
+
+FEATURES = {
+    "consultationForm": True,
+    "serviceAreas": True,
+    "testimonials": True,
+    "howItWorks": True,
+    "pricing": True,
+    "blog": True,
+    "careers": True,
+    "benefits": True,
+    "caregiverStories": True,
+    "referralProgram": True,
+    "chatbot": True,
+    "prominentCtas": True,
+}
+PRICING = {
+    "title": "What to expect on cost",
+    "body": "The consultation is free. Oregon private-duty rates often cluster near the statewide median of about $40 an hour, and Sunshine quotes its own rate only after seeing the home. You can decline and owe nothing.",
+}
+BENEFITS = [
+    {"title": "Training before you work alone", "body": "Caregivers are shown the routine, the paperwork, and the home-safety steps before a first solo shift."},
+    {"title": "Nurse oversight", "body": "A nurse leads training in medication support, delegation, and home safety."},
+    {"title": "Local schedules", "body": "Shifts are matched to the towns you can reliably reach in Grants Pass or Medford."},
+    {"title": "Ask about current pay", "body": "Pay, mileage, and benefits change. The office will tell you what is open when you apply."},
+]
+REFERRAL = {
+    "title": "Know a dependable caregiver?",
+    "body": "Send their name and phone number. The office will contact them. Ask about the current referral thank-you when you submit, because that detail changes and is not listed here.",
+}
+CAREERS_PAGE = {"headline": "", "lede": "", "why": ""}
+CHAT_PUBLIC = {
+    "enabled": True,
+    "greeting": "Hello. I can help with services, a free home visit, and caregiver questions. If I am not sure, I will help you reach a person.",
+    "handoffPhone": "(541) 500-1197",
+    "handoffEmail": EMAIL,
+}
+CALENDLY_URL = ""
+ANALYTICS_ID = ""
+BLOG_POSTS = [
+    {
+        "slug": "preparing-for-the-home-visit",
+        "title": "How to prepare for a free in-home consultation",
+        "excerpt": "What to have ready when a Sunshine coordinator visits a home in Grants Pass or Medford.",
+        "body": "A free consultation is a conversation in the home, not a test.\n\nHave a list of medicines, even if you only want reminders. Write down the hours that feel hardest. Mention stairs, pets, smoking, wandering, and anyone else already involved, such as a doctor, hospice, or home health.\n\nThe coordinator will talk through a plan and a price. You can decline and owe nothing.\n\nCall the Medford office at (541) 500-1197 or the Grants Pass office at (541) 659-0862 if you would rather talk with a person first.",
+        "published": True,
+    }
+]
+STORIES = [
+    {
+        "title": "A weekday morning",
+        "summary": "What a short morning visit often looks like.",
+        "body": "Many visits start before the household is fully awake. The caregiver follows the routine already in the house: a familiar chair, the radio, breakfast, then dressing or a shower at the person's pace.\n\nBefore leaving, they leave the kitchen usable and pass along the notes the family asked for. If something seems different, they call the office rather than guessing.\n\nThis describes the work. It is not a biography of one employee.",
+    }
+]
+
+
+def feature(name):
+    return bool(FEATURES.get(name, True))
+
+
+def rich_text(text):
+    chunks = [part.strip() for part in str(text or "").split("\n\n") if part.strip()]
+    return "".join("<p>%s</p>" % esc(part) for part in chunks)
+
+
+def city_list():
+    names = [office["city"] for office in OFFICES]
+    if len(names) <= 1:
+        return names[0] if names else "Southern Oregon"
+    if len(names) == 2:
+        return "%s and %s" % (names[0], names[1])
+    return ", ".join(names[:-1]) + ", and " + names[-1]
+
+
+def parse_communities(value):
+    if isinstance(value, list):
+        return [str(part).strip() for part in value if str(part).strip()]
+    if isinstance(value, str):
+        return [part.strip() for part in value.split(",") if part.strip()]
+    return []
+
+
+def make_office(item):
+    phone = str(item.get("phone") or "").strip()
+    communities = parse_communities(item.get("communities")) or [str(item.get("city") or "the surrounding area")]
+    return {
+        "slug": item["slug"],
+        "city": str(item.get("city") or item["slug"]).strip(),
+        "county": str(item.get("county") or "").strip(),
+        "street": str(item.get("street") or "").strip(),
+        "region": str(item.get("region") or "OR").strip(),
+        "zip": str(item.get("zip") or "").strip(),
+        "tel": item.get("tel") or tel_from_phone(phone),
+        "phone": phone,
+        "fax": str(item.get("fax") or "").strip(),
+        "lat": None,
+        "lon": None,
+        "communities": communities,
+        "intro": str(item.get("intro") or "").strip(),
+    }
+
+
+def sync_offices(incoming_list):
+    if not isinstance(incoming_list, list) or not incoming_list:
+        return
+    by_slug = {office["slug"]: office for office in OFFICES}
+    ordered = []
+    seen = set()
+    for item in incoming_list:
+        if not isinstance(item, dict):
+            continue
+        slug = str(item.get("slug") or "").strip()
+        if not slug or slug in seen:
+            continue
+        seen.add(slug)
+        if slug in by_slug:
+            office = by_slug[slug]
+            for key in ("street", "city", "region", "zip", "phone", "fax"):
+                if item.get(key):
+                    office[key] = str(item[key]).strip()
+            office["tel"] = item.get("tel") or tel_from_phone(office["phone"])
+            if item.get("county"):
+                office["county"] = str(item["county"]).strip()
+            communities = parse_communities(item.get("communities"))
+            if communities:
+                office["communities"] = communities
+            if item.get("intro"):
+                office["intro"] = str(item["intro"]).strip()
+            ordered.append(office)
+        else:
+            ordered.append(make_office(item))
+    if ordered:
+        OFFICES[:] = ordered
+
+
+def apply_extras(data):
+    global CALENDLY_URL, ANALYTICS_ID
+    features = data.get("features")
+    if isinstance(features, dict):
+        for key in list(FEATURES):
+            if key in features:
+                FEATURES[key] = bool(features[key])
+    pricing = data.get("pricing")
+    if isinstance(pricing, dict):
+        if pricing.get("title"):
+            PRICING["title"] = str(pricing["title"])
+        if pricing.get("body"):
+            PRICING["body"] = str(pricing["body"])
+    if isinstance(data.get("benefits"), list) and data["benefits"]:
+        BENEFITS[:] = [item for item in data["benefits"] if isinstance(item, dict)]
+    referral = data.get("referral")
+    if isinstance(referral, dict):
+        if referral.get("title"):
+            REFERRAL["title"] = str(referral["title"])
+        if referral.get("body"):
+            REFERRAL["body"] = str(referral["body"])
+    careers = data.get("careersPage")
+    if isinstance(careers, dict):
+        for key in ("headline", "lede", "why"):
+            if key in careers:
+                CAREERS_PAGE[key] = str(careers.get(key) or "")
+    chatbot = data.get("chatbot")
+    if isinstance(chatbot, dict):
+        for key in ("enabled", "greeting", "handoffPhone", "handoffEmail"):
+            if key in chatbot and chatbot[key] is not None:
+                CHAT_PUBLIC[key] = chatbot[key]
+        FEATURES["chatbot"] = bool(CHAT_PUBLIC.get("enabled"))
+    if "calendlyUrl" in data:
+        CALENDLY_URL = str(data.get("calendlyUrl") or "")
+    if "analyticsId" in data:
+        ANALYTICS_ID = str(data.get("analyticsId") or "")
+    if isinstance(data.get("blogPosts"), list):
+        BLOG_POSTS[:] = [
+            post for post in data["blogPosts"]
+            if isinstance(post, dict) and post.get("published", True) and post.get("slug")
+        ]
+    if isinstance(data.get("stories"), list):
+        STORIES[:] = [story for story in data["stories"] if isinstance(story, dict) and story.get("title")]
+
+
+def hours_summary():
+    text = (CONTENT.get("hoursSummary") or "").strip()
+    return text or "Monday–Friday, 9:00 a.m. to 5:00 p.m."
+
+
+def hours_clause():
+    """Hours phrase without a trailing period, for sentences that add one."""
+    return hours_summary().rstrip().removesuffix(".")
+
+
+def embed(text):
+    """Escape text that is spliced into a percent-formatted template."""
+    return str(text).replace("%", "%%")
+
+
+def tel_from_phone(phone):
+    digits = re.sub(r"\D", "", phone or "")
+    if len(digits) == 10:
+        return "+1" + digits
+    if len(digits) == 11 and digits.startswith("1"):
+        return "+" + digits
+    return ""
+
+
+def opening_hours_ld():
+    specs = []
+    for row in CONTENT.get("hours") or []:
+        if row.get("closed"):
+            continue
+        if not row.get("open") or not row.get("close"):
+            continue
+        specs.append(
+            {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": row["day"],
+                "opens": row["open"],
+                "closes": row["close"],
+            }
+        )
+    if not specs:
+        specs.append(
+            {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+                "opens": "09:00",
+                "closes": "17:00",
+            }
+        )
+    return specs
+
+
+def emergency_paragraph():
+    name = (CONTENT.get("emergencyContactName") or "").strip()
+    phone = (CONTENT.get("emergencyContactPhone") or "").strip()
+    if not phone:
+        return ""
+    label = esc(name) if name else "Emergency line"
+    tel = tel_from_phone(phone)
+    return '<p>Emergency contact: %s <a href="tel:%s">%s</a></p>' % (
+        label,
+        esc(tel or phone),
+        esc(phone),
+    )
+
+
+def quote_cards(items):
+    cards = []
+    for item in items:
+        cards.append(
+            """
+        <figure class="quote-card">
+          <p>%s</p>
+          <footer>%s</footer>
+        </figure>"""
+            % (esc(item.get("quote") or ""), esc(item.get("attribution") or ""))
+        )
+    return "".join(cards)
+
+
+def faq_pairs():
+    pairs = []
+    for question, answer in FAQS:
+        answer = answer.replace(
+            "Offices are typically open weekdays from 9:00 a.m. to 5:00 p.m.",
+            "Offices are typically open " + hours_clause() + ".",
+        )
+        pairs.append((question, answer))
+    return pairs
+
+
+def apply_content(data):
+    """Overlay editable fields onto the page generator. Unknown keys are ignored."""
+    global EMAIL
+    if not isinstance(data, dict):
+        raise ValueError("content must be an object")
+    for key in (
+        "businessName",
+        "email",
+        "tagline",
+        "heroTitle",
+        "heroLede",
+        "contactLede",
+        "hoursSummary",
+        "emergencyContactName",
+        "emergencyContactPhone",
+    ):
+        if key in data and data[key] is not None:
+            CONTENT[key] = data[key]
+    if data.get("email"):
+        EMAIL = data["email"].strip()
+        CONTENT["email"] = EMAIL
+    if isinstance(data.get("hours"), list):
+        CONTENT["hours"] = data["hours"]
+    if isinstance(data.get("testimonials"), list):
+        CONTENT["testimonials"] = data["testimonials"]
+    sync_offices(data.get("offices"))
+    incoming_services = {s.get("slug"): s for s in data.get("services") or [] if s.get("slug")}
+    for service in SERVICES:
+        incoming = incoming_services.get(service["slug"])
+        if not incoming:
+            continue
+        for key in ("name", "nav", "description", "lead"):
+            if incoming.get(key):
+                service[key] = str(incoming[key]).strip()
+    apply_extras(data)
+
+
+def load_content_file():
+    path = ROOT / "content" / "site.json"
+    if path.exists():
+        apply_content(json.loads(path.read_text(encoding="utf-8")))
+    runtime = ROOT / "content" / "runtime.json"
+    if runtime.exists():
+        apply_content(json.loads(runtime.read_text(encoding="utf-8")))
+
 
 def root(depth):
     return "./" if depth == 0 else "../" * depth
@@ -413,15 +744,12 @@ def local_business(o):
             "postalCode": o["zip"],
             "addressCountry": "US",
         },
-        "areaServed": {"@type": "AdministrativeArea", "name": o["county"] + ", Oregon"},
-        "openingHoursSpecification": {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-            "opens": "09:00",
-            "closes": "17:00",
-        },
+        "areaServed": {"@type": "AdministrativeArea", "name": (o.get("county") or o["city"]) + ", Oregon"},
+        "openingHoursSpecification": opening_hours_ld(),
     }
-    if o["lat"] is not None:
+    lat = o.get("lat")
+    lon = o.get("lon")
+    if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
         data["geo"] = {
             "@type": "GeoCoordinates",
             "latitude": o["lat"],
@@ -437,14 +765,14 @@ def organization_ld():
             {
                 "@type": "Organization",
                 "@id": BASE + "/#organization",
-                "name": "Sunshine In Home Care LLC",
+                "name": CONTENT["businessName"],
                 "url": BASE + "/",
                 "logo": BASE + "/favicon.svg",
                 "email": EMAIL,
                 "foundingDate": "2017",
-                "slogan": "To care for those who once cared for us is one of the highest honors.",
+                "slogan": CONTENT["tagline"],
                 "founder": {"@type": "Person", "name": "Ranna Krawczyk"},
-                "areaServed": [o["county"] + ", OR" for o in OFFICES],
+                "areaServed": [(o.get("county") or o["city"]) + ", OR" for o in OFFICES],
                 "knowsAbout": [s["name"] for s in SERVICES],
             },
             *[local_business(o) for o in OFFICES],
@@ -453,6 +781,8 @@ def organization_ld():
 
 
 def cta(depth):
+    if not feature("prominentCtas"):
+        return ""
     return """
     <section class="section" aria-label="Schedule care">
       <div class="wrap">
@@ -562,16 +892,25 @@ def form_fields(kind):
 
 
 def consult_form(kind="consultation"):
+    if kind == "consultation" and not feature("consultationForm"):
+        return """
+        <div class="form">
+          <h2>Call the office</h2>
+          <p class="form-note">The online request form is turned off. Call and a coordinator will help.</p>
+          %s
+        </div>
+        """ % phone_stack()
     title = "Apply to join the team" if kind == "careers" else "Request a free in-home consultation"
     button = "Submit application" if kind == "careers" else "Schedule a Free In-Home Consultation"
+    note = "Calling is fastest if you need someone soon. This form is saved for the office, and a coordinator will call you back."
     return """
     <form class="form" data-sunshine-form="%s" novalidate>
       <h2>%s</h2>
-      <p class="form-note">Calling is fastest if you need someone soon. This form checks your answers, then opens an email you can send to the office. A connected inbox can replace that step later.</p>
+      <p class="form-note">%s</p>
       %s
       <button class="btn btn-primary" type="submit">%s</button>
     </form>
-    """ % (kind, title, form_fields(kind), button)
+    """ % (kind, title, note, form_fields(kind), button)
 
 
 def header(depth, section):
@@ -598,6 +937,24 @@ def header(depth, section):
 
     def current(key):
         return ' aria-current="page"' if section == key else ""
+
+    process_html = ""
+    if feature("howItWorks"):
+        process_html = '<a href="%s"%s>Our Process</a>' % (href(depth, "/how-we-work/"), current("process"))
+    locations_html = ""
+    if feature("serviceAreas"):
+        locations_html = (
+            '<div class="nav-drop"><button type="button" aria-expanded="false">Locations</button><div class="dropdown">%s</div></div>'
+            % "".join(office_links)
+        )
+    reviews_html = ""
+    if feature("testimonials"):
+        reviews_html = '<a href="%s"%s>Reviews</a>' % (href(depth, "/testimonials/"), current("reviews"))
+    extra_nav = []
+    if feature("blog"):
+        extra_nav.append('<a href="%s"%s>Articles</a>' % (href(depth, "/blog/"), current("blog")))
+    if feature("careers"):
+        extra_nav.append('<a href="%s"%s>Careers</a>' % (href(depth, "/careers/"), current("careers")))
 
     return """
     <a class="skip" href="#main">Skip to content</a>
@@ -626,13 +983,11 @@ def header(depth, section):
               <a href="%s"%s>Meet the staff</a>
             </div>
           </div>
-          <a href="%s"%s>Our Process</a>
-          <div class="nav-drop">
-            <button type="button" aria-expanded="false">Locations</button>
-            <div class="dropdown">%s</div>
-          </div>
-          <a href="%s"%s>Reviews</a>
+          %s
+          %s
+          %s
           <a href="%s"%s>FAQ</a>
+          %s
         </nav>
         <div class="header-actions">
           <button class="btn btn-ghost js-call" type="button">Call Now</button>
@@ -649,15 +1004,47 @@ def header(depth, section):
         current("about"),
         href(depth, "/meet-the-staff/"),
         current("team"),
-        href(depth, "/how-we-work/"),
-        current("process"),
-        "".join(office_links),
-        href(depth, "/testimonials/"),
-        current("reviews"),
+        process_html,
+        locations_html,
+        reviews_html,
         href(depth, "/faq/"),
         current("faq"),
+        "".join(extra_nav),
         href(depth, "/contact/"),
     )
+
+
+def explore_more(depth):
+    items = []
+    if feature("careers"):
+        items.append('<li><a href="%s">Careers</a></li>' % href(depth, "/careers/"))
+        items.append('<li><a href="%s">Apply</a></li>' % href(depth, "/careers/apply/"))
+    if feature("blog"):
+        items.append('<li><a href="%s">Articles</a></li>' % href(depth, "/blog/"))
+    return "".join(items)
+
+
+def page_extras(depth):
+    parts = []
+    analytics = str(ANALYTICS_ID or "")
+    if re.fullmatch(r"G-[A-Z0-9]+", analytics):
+        parts.append(
+            '<script async src="https://www.googletagmanager.com/gtag/js?id=%s"></script>'
+            "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','%s');</script>"
+            % (analytics, analytics)
+        )
+    if feature("chatbot"):
+        config = {
+            "greeting": CHAT_PUBLIC.get("greeting") or "",
+            "phone": CHAT_PUBLIC.get("handoffPhone") or "",
+            "email": CHAT_PUBLIC.get("handoffEmail") or EMAIL,
+        }
+        parts.append(
+            '<script type="application/json" id="sunshine-chat">%s</script>'
+            % json.dumps(config).replace("<", "\\u003c")
+        )
+        parts.append('<script src="%s" defer></script>' % asset(depth, "js/chat.js"))
+    return "\n".join(parts)
 
 
 def footer(depth):
@@ -700,15 +1087,15 @@ def footer(depth):
             <li><a href="%s">Our story</a></li>
             <li><a href="%s">Meet the staff</a></li>
             <li><a href="%s">How we work</a></li>
-            <li><a href="%s">Careers</a></li>
+            %s
             <li><a href="%s">Contact</a></li>
             <li><a href="%s">Privacy</a></li>
           </ul>
         </div>
       </div>
       <div class="wrap fine-print">
-        <p>Sunshine In Home Care LLC is licensed, bonded, and insured. Care is non-medical private duty support and does not replace a physician, skilled home health, or hospice. Office hours are typically Monday–Friday, 9:00 a.m.–5:00 p.m. Caregivers are available evenings, weekends, and overnight by arrangement.</p>
-        <p>© <span data-year>2026</span> Sunshine In Home Care LLC. All rights reserved.</p>
+        <p>%s is licensed, bonded, and insured. Care is non-medical private duty support and does not replace a physician, skilled home health, or hospice. Office hours are typically %s. Caregivers are available evenings, weekends, and overnight by arrangement.</p>
+        <p>© <span data-year>2026</span> %s. All rights reserved.</p>
       </div>
     </footer>
     <div class="call-pop" id="call-pop" role="dialog" aria-modal="true" aria-labelledby="call-pop-title" hidden>
@@ -733,9 +1120,12 @@ def footer(depth):
         href(depth, "/about/"),
         href(depth, "/meet-the-staff/"),
         href(depth, "/how-we-work/"),
-        href(depth, "/careers/"),
+        explore_more(depth),
         href(depth, "/contact/"),
         href(depth, "/privacy/"),
+        esc(CONTENT["businessName"]),
+        esc(hours_clause()),
+        esc(CONTENT["businessName"]),
         phone_sheet(),
         href(depth, "/contact/"),
     )
@@ -777,6 +1167,7 @@ def shell(page, body, schemas):
     %s
   </main>
   %s
+  %s
   <script src="%s" defer></script>
 </body>
 </html>
@@ -796,6 +1187,7 @@ def shell(page, body, schemas):
         header(depth, page["section"]),
         body,
         footer(depth),
+        page_extras(depth),
         asset(depth, "js/main.js"),
     )
 
@@ -911,6 +1303,75 @@ def service_schema(s):
     ]
 
 
+def home_process(depth):
+    return """
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Four steps</p>
+            <h2>How care actually starts.</h2>
+          </div>
+          <p>No mystery intake. You always know what happens next.</p>
+        </div>
+        <ol class="steps">
+          <li><h3>Call or send the form</h3><p>Tell us who needs help, which town, and how soon. If today matters, call.</p></li>
+          <li><h3>Free in-home assessment</h3><p>A coordinator visits, meets your person, and looks at the routine and the house.</p></li>
+          <li><h3>A plan and a price</h3><p>You get a written care plan and a clear rate before anyone is scheduled.</p></li>
+          <li><h3>A careful match</h3><p>We introduce a background-checked caregiver. If the fit is off, we rematch.</p></li>
+        </ol>
+        <p><a class="btn btn-primary" href="%s">See the full process</a></p>
+      </div>
+    </section>
+    """ % href(depth, "/how-we-work/")
+
+
+def home_reviews(depth, quotes):
+    return """
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">What families say</p>
+            <h2>Flexibility, communication, and people who stay.</h2>
+          </div>
+          <p>Public listings for Sunshine commonly sit in the high 4s. These are published comments, not rewritten slogans.</p>
+        </div>
+        <div class="quotes">%s</div>
+        <p><a class="btn btn-ghost" href="%s">More reviews and care stories</a></p>
+      </div>
+    </section>
+    """ % (quotes, href(depth, "/testimonials/"))
+
+
+def home_promo(depth):
+    if not (feature("careers") and feature("prominentCtas")):
+        return ""
+    return """
+    <section class="section">
+      <div class="wrap">
+        <div class="cta-band">
+          <div>
+            <h2>Work with a local team.</h2>
+            <p>Caregiver jobs, training, and a straight answer about which shifts are open.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-light" href="%s">See careers</a>
+            <a class="btn btn-ghost-light" href="%s">Apply</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    """ % (href(depth, "/careers/"), href(depth, "/careers/apply/"))
+
+
+def calendly_paragraph():
+    url = str(CALENDLY_URL or "").strip()
+    if not re.match(r"https://(www\.)?(calendly\.com|cal\.com)/", url):
+        return ""
+    return '<p><a href="%s" rel="noopener noreferrer">Pick a time for a call</a></p>' % esc(url)
+
+
 def home_body():
     depth = 0
     cards = []
@@ -957,18 +1418,9 @@ def home_body():
                 esc(o["city"]),
             )
         )
-    quotes = """
-    <figure class="quote-card">
-      <p>"Very flexible with schedule, great communication… very friendly and have great staff."</p>
-      <footer>Megan Harris, published review</footer>
-    </figure>
-    <figure class="quote-card">
-      <p>"Amazing, caring, and helpful team. Huge shout out to Bree who is always quick to answer the phone and jump in with solutions."</p>
-      <footer>Caycee Miessler, published review</footer>
-    </figure>
-    """
+    quotes = quote_cards(CONTENT["testimonials"][:2])
     faq_preview = []
-    for q, a in FAQS[:4]:
+    for q, a in faq_pairs()[:4]:
         faq_preview.append("<details><summary>%s</summary><p>%s</p></details>" % (esc(q), esc(a)))
     phones = "".join(
         '<a href="tel:%s">%s %s</a>' % (o["tel"], esc(o["city"]), o["phone"])
@@ -979,9 +1431,9 @@ def home_body():
       <div class="wrap hero-grid">
         <div>
           <p class="eyebrow">Josephine and Jackson Counties</p>
-          <h1>Home care in Grants Pass and Medford.</h1>
-          <p class="tagline">To care for those who once cared for us is one of the highest honors.</p>
-          <p class="lede">Sunshine In Home Care is the family-owned team Ranna Krawczyk started in 2017. Caregivers help with personal care, dementia, meals, and around-the-clock support so someone can stay in their own home.</p>
+          <h1>%s</h1>
+          <p class="tagline">%s</p>
+          <p class="lede">%s</p>
           <div class="btn-row">
             <a class="btn btn-primary" href="%s">Schedule a Free In-Home Consultation</a>
             <button class="btn btn-ghost js-call" type="button">Call Now</button>
@@ -1034,29 +1486,12 @@ def home_body():
         <div class="cards">%s</div>
       </div>
     </section>
-    <section class="section">
-      <div class="wrap">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">Four steps</p>
-            <h2>How care actually starts.</h2>
-          </div>
-          <p>No mystery intake. You always know what happens next.</p>
-        </div>
-        <ol class="steps">
-          <li><h3>Call or send the form</h3><p>Tell us who needs help, which town, and how soon. If today matters, call.</p></li>
-          <li><h3>Free in-home assessment</h3><p>A coordinator visits, meets your person, and looks at the routine and the house.</p></li>
-          <li><h3>A plan and a price</h3><p>You get a written care plan and a clear rate before anyone is scheduled.</p></li>
-          <li><h3>A careful match</h3><p>We introduce a background-checked caregiver. If the fit is off, we rematch.</p></li>
-        </ol>
-        <p><a class="btn btn-primary" href="%s">See the full process</a></p>
-      </div>
-    </section>
+    %s
     <section class="section band">
       <div class="wrap">
         <div class="section-head">
           <div>
-            <p class="eyebrow">Two offices</p>
+            <p class="eyebrow">Local offices</p>
             <h2>Local numbers. Care at the house.</h2>
           </div>
           <p>The offices are where you reach a coordinator. The care happens at home.</p>
@@ -1064,19 +1499,7 @@ def home_body():
         <div class="loc-grid">%s</div>
       </div>
     </section>
-    <section class="section">
-      <div class="wrap">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">What families say</p>
-            <h2>Flexibility, communication, and people who stay.</h2>
-          </div>
-          <p>Public listings for Sunshine commonly sit in the high 4s. These are published comments, not rewritten slogans.</p>
-        </div>
-        <div class="quotes">%s</div>
-        <p><a class="btn btn-ghost" href="%s">More reviews and care stories</a></p>
-      </div>
-    </section>
+    %s
     <section class="section band">
       <div class="wrap two-col">
         <div>
@@ -1089,19 +1512,23 @@ def home_body():
       </div>
     </section>
     %s
+    %s
     """ % (
+        esc(CONTENT["heroTitle"]),
+        esc(CONTENT["tagline"]),
+        esc(CONTENT["heroLede"]),
         href(depth, "/contact/"),
         phones,
         href(depth, "/about/"),
         href(depth, "/meet-the-staff/"),
         "".join(cards),
-        href(depth, "/how-we-work/"),
+        home_process(depth) if feature("howItWorks") else "",
         "".join(offices),
-        quotes,
-        href(depth, "/testimonials/"),
+        home_reviews(depth, quotes) if feature("testimonials") else "",
         "".join(faq_preview),
         href(depth, "/faq/"),
         consult_form(),
+        home_promo(depth),
         cta(depth),
     )
 
@@ -1260,8 +1687,7 @@ def process_body():
             <li>A long-term care policy, if you have one</li>
             <li>Anything a caregiver must know: falls, wandering, diet, pets, smoking</li>
           </ul>
-          <h2>What the visit costs</h2>
-          <p>Nothing. The consultation is free. Oregon private-duty rates often cluster near the statewide median of about $40 an hour, and Sunshine quotes its own rate only after seeing the home. You can decline and owe nothing.</p>
+          %s
           <h2>After care starts</h2>
           <p>The coordinator checks in. Schedules can move for appointments and family visits. If needs grow, hours grow. If needs shrink after recovery, hours shrink. You should not have to re-explain the whole story every time you call the office.</p>
         </div>
@@ -1273,9 +1699,14 @@ def process_body():
         crumbs_html(depth, [("Home", "/"), ("How we work", None)]),
         href(depth, "/contact/"),
         asset(depth, "images/consultation.jpg"),
+        pricing_block() if feature("pricing") else "",
         side_card(depth),
         cta(depth),
     )
+
+
+def pricing_block():
+    return "<h2>%s</h2>%s" % (esc(PRICING.get("title") or "What to expect"), rich_text(PRICING.get("body") or ""))
 
 
 def reviews_body():
@@ -1291,24 +1722,7 @@ def reviews_body():
       </div>
     </header>
     <section class="section">
-      <div class="wrap quotes">
-        <figure class="quote-card">
-          <p>"Very flexible with schedule, great communication… very friendly and have great staff."</p>
-          <footer>Megan Harris, published review</footer>
-        </figure>
-        <figure class="quote-card">
-          <p>"Amazing, caring, and helpful team. Huge shout out to Bree who is always quick to answer the phone and jump in with solutions."</p>
-          <footer>Caycee Miessler, published review</footer>
-        </figure>
-        <figure class="quote-card">
-          <p>Families describe caregivers who stay long enough to learn the house, and an office that changes a shift without making the family manage the puzzle alone.</p>
-          <footer>A theme that shows up again and again in public comments</footer>
-        </figure>
-        <figure class="quote-card">
-          <p>Reliability, in these reviews, is not a perfect week. It is a team that is still there when dementia, a hospital stay, or a family emergency scrambles the plan.</p>
-          <footer>What "reliable" means to the people who write in</footer>
-        </figure>
-      </div>
+      <div class="wrap quotes">%s</div>
     </section>
     <section class="section band">
       <div class="wrap prose">
@@ -1320,6 +1734,7 @@ def reviews_body():
     %s
     """ % (
         crumbs_html(depth, [("Home", "/"), ("Reviews", None)]),
+        quote_cards(CONTENT["testimonials"]),
         href(depth, "/contact/"),
         cta(depth),
     )
@@ -1347,7 +1762,7 @@ def locations_body():
                 esc(o["street"]),
                 esc(o["city"]),
                 o["zip"],
-                esc(o["county"]),
+                esc(o.get("county") or "Southern Oregon"),
                 o["tel"],
                 o["phone"],
                 map_link(o),
@@ -1360,7 +1775,7 @@ def locations_body():
       <div class="wrap">
         %s
         <p class="eyebrow">Service area</p>
-        <h1>Home care offices in Grants Pass and Medford.</h1>
+        <h1>%s</h1>
         <p class="lede">Two offices. One family-owned agency. Care is delivered in the home across Josephine and Jackson Counties.</p>
       </div>
     </header>
@@ -1378,6 +1793,7 @@ def locations_body():
     %s
     """ % (
         crumbs_html(depth, [("Home", "/"), ("Locations", None)]),
+        esc("Home care offices in %s." % city_list()),
         "".join(cards),
         href(depth, "/services/personal-care/"),
         href(depth, "/services/alzheimers-dementia-care/"),
@@ -1402,10 +1818,24 @@ LOCATION_COPY = {
 }
 
 
+def location_copy(o):
+    preset = LOCATION_COPY.get(o["slug"])
+    if preset:
+        return preset
+    city = o["city"]
+    intro = (o.get("intro") or "").strip()
+    return {
+        "h1": "Home care in %s, Oregon" % city,
+        "lead": intro or "The %s office coordinates in-home care for families who want to stay in their own home." % city,
+        "story": "Care is delivered in the house. This office is where you reach a coordinator, ask about the schedule, or start a free consultation.",
+        "day": "Some families need a few mornings a week. Others need evenings, weekends, or around-the-clock coverage. The coordinator will say whether the address is in range before a visit is booked.",
+    }
+
+
 def location_body(o):
     url = "/locations/" + o["slug"] + "/"
     depth = depth_of(url)
-    copy = LOCATION_COPY[o["slug"]]
+    copy = location_copy(o)
     others = []
     for other in OFFICES:
         if other["slug"] == o["slug"]:
@@ -1435,8 +1865,8 @@ def location_body(o):
       <div class="wrap two-col">
         <div class="prose">
           <h2>The %s office</h2>
-          <p><strong>Sunshine In Home Care LLC</strong><br>%s<br>%s, OR %s<br>Phone <a href="tel:%s">%s</a><br>Fax %s<br>Email <a href="mailto:%s">%s</a></p>
-          <p class="hours">Office hours are typically Monday–Friday, 9:00 a.m. to 5:00 p.m. Caregivers from this office are available evenings, weekends, and overnight when the plan calls for it.</p>
+          <p><strong>%s</strong><br>%s<br>%s, OR %s<br>Phone <a href="tel:%s">%s</a><br>Fax %s<br>Email <a href="mailto:%s">%s</a></p>
+          <p class="hours">Office hours are typically %s. Caregivers from this office are available evenings, weekends, and overnight when the plan calls for it.</p>
           <p>%s</p>
           <h2>Why families in %s call</h2>
           <p>%s</p>
@@ -1454,13 +1884,14 @@ def location_body(o):
     %s
     """ % (
         crumbs_html(depth, [("Home", "/"), ("Locations", "/locations/"), (o["city"], None)]),
-        esc(o["county"]),
+        esc(o.get("county") or "Service area"),
         esc(copy["h1"]),
         esc(copy["lead"]),
         o["tel"],
         o["phone"],
         href(depth, "/contact/"),
         esc(o["city"]),
+        esc(CONTENT["businessName"]),
         esc(o["street"]),
         esc(o["city"]),
         o["zip"],
@@ -1469,6 +1900,7 @@ def location_body(o):
         o["fax"],
         EMAIL,
         EMAIL,
+        esc(hours_clause()),
         map_link(o),
         esc(o["city"]),
         esc(copy["story"]),
@@ -1477,7 +1909,7 @@ def location_body(o):
         services,
         esc(o["city"]),
         esc(towns),
-        " and ".join(others),
+        " and ".join(others) if others else "this is the only office listed",
         side_card(depth),
         cta(depth),
     )
@@ -1514,7 +1946,7 @@ def contact_body():
         %s
         <p class="eyebrow">Free consultation</p>
         <h1>Call now, or ask for a free in-home visit.</h1>
-        <p class="lede">A coordinator from Grants Pass or Medford will talk with you about the person, the house, and the hours. If the need is today, use the phone.</p>
+        <p class="lede">%s</p>
       </div>
     </header>
     <section class="section">
@@ -1530,17 +1962,23 @@ def contact_body():
             <li>We set a free in-home assessment at a time the person can be present.</li>
             <li>You receive a written plan and a price. Care starts only if you want it to.</li>
           </ol>
-          <p>Email <a href="mailto:%s">%s</a> if you would rather write first. Office hours are typically weekdays, 9:00 a.m. to 5:00 p.m. Care can still be scheduled for evenings and weekends.</p>
+          <p>Email <a href="mailto:%s">%s</a> if you would rather write first. Office hours are typically %s. Care can still be scheduled for evenings and weekends.</p>
+          %s
+          %s
           <p>Read <a href="%s">how the consultation works</a> or the <a href="%s">cost and hours FAQ</a> before you call if that would help.</p>
         </div>
       </div>
     </section>
     """ % (
         crumbs_html(depth, [("Home", "/"), ("Contact", None)]),
+        esc(CONTENT["contactLede"]),
         "".join(cards),
         consult_form(),
         EMAIL,
         EMAIL,
+        esc(hours_clause()),
+        emergency_paragraph(),
+        calendly_paragraph(),
         href(depth, "/how-we-work/"),
         href(depth, "/faq/"),
     )
@@ -1550,7 +1988,7 @@ def faq_body():
     url = "/faq/"
     depth = depth_of(url)
     items = []
-    for q, a in FAQS:
+    for q, a in faq_pairs():
         items.append("<details><summary>%s</summary><p>%s</p></details>" % (esc(q), esc(a)))
     return """
     <header class="page-hero">
@@ -1575,38 +2013,246 @@ def faq_body():
 def careers_body():
     url = "/careers/"
     depth = depth_of(url)
+    headline = CAREERS_PAGE.get("headline") or "Caregiver jobs with a family-owned agency."
+    lede = CAREERS_PAGE.get("lede") or "Sunshine hires people who show up, speak kindly, and can be trusted in someone else's kitchen. Training is provided. A nurse oversees medication, delegation, and home-safety training."
+    why = rich_text(CAREERS_PAGE.get("why") or "")
+    benefits = ""
+    if feature("benefits") and feature("careers"):
+        cards = "".join(
+            '<article class="value"><strong>%s</strong><p>%s</p></article>' % (esc(item.get("title") or ""), esc(item.get("body") or ""))
+            for item in BENEFITS
+        )
+        benefits = '<section class="section band"><div class="wrap"><h2>What working here includes</h2><div class="values">%s</div></div></section>' % cards
+    stories = ""
+    if feature("caregiverStories") and feature("careers") and STORIES:
+        blocks = []
+        for story in STORIES:
+            blocks.append(
+                "<article class=\"card\"><div class=\"card-body\"><h3>%s</h3><p>%s</p>%s</div></article>"
+                % (esc(story.get("title") or ""), esc(story.get("summary") or ""), rich_text(story.get("body") or ""))
+            )
+        stories = '<section class="section"><div class="wrap"><h2>A day in the work</h2><div class="cards">%s</div></div></section>' % "".join(blocks)
+    referral = ""
+    if feature("referralProgram") and feature("careers"):
+        referral = """
+        <section class="section band">
+          <div class="wrap two-col">
+            <div class="prose"><h2>%s</h2>%s</div>
+            <div class="panel">%s</div>
+          </div>
+        </section>
+        """ % (esc(REFERRAL.get("title") or "Refer a caregiver"), rich_text(REFERRAL.get("body") or ""), referral_form(depth))
+    apply_link = ""
+    if feature("careers"):
+        apply_link = '<p><a class="btn btn-primary" href="%s">Start your application</a></p>' % href(depth, "/careers/apply/")
     return """
     <header class="page-hero">
       <div class="wrap">
         %s
-        <p class="eyebrow">Grants Pass and Medford</p>
-        <h1>Caregiver jobs with a family-owned agency.</h1>
-        <p class="lede">Sunshine hires people who show up, speak kindly, and can be trusted in someone else's kitchen. Training is provided. A nurse oversees medication, delegation, and home-safety training.</p>
+        <p class="eyebrow">%s</p>
+        <h1>%s</h1>
+        <p class="lede">%s</p>
+        %s
       </div>
     </header>
     <section class="section">
-      <div class="wrap two-col">
-        <div class="prose">
-          <h2>What the work is</h2>
-          <p>Caregivers provide non-medical support in private homes: personal care, companionship, meals, light housekeeping, errands, and transportation. Some shifts are a few hours. Others are overnights, weekends, or live-in. You are matched to clients the same way clients are matched to you. A bad fit is corrected, not ignored.</p>
-          <h2>What we look for</h2>
-          <ul class="checklist">
-            <li>A reliable way to get to homes in your area</li>
-            <li>Clear communication with the office and the family</li>
-            <li>Patience with dementia, recovery, and slow mornings</li>
-            <li>Willingness to complete background screening and training</li>
-            <li>Respect for the fact that you are a guest in the house</li>
-          </ul>
-          <p>Experience helps and is not always required. The office would rather teach a dependable person than hire a résumé that does not show up. Pay and openings change, so ask what is current in Grants Pass or Medford when you apply. This page does not list a rate that might already be out of date.</p>
-          <h2>How to apply</h2>
-          <p>Send the form, or call the office nearest you and say you want to work. Please do not use the family consultation line to drop in on a client home.</p>
-        </div>
-        <div class="panel">%s</div>
+      <div class="wrap prose">
+        <h2>What the work is</h2>
+        <p>Caregivers provide non-medical support in private homes: personal care, companionship, meals, light housekeeping, errands, and transportation. Some shifts are a few hours. Others are overnights, weekends, or live-in. You are matched to clients the same way clients are matched to you. A bad fit is corrected, not ignored.</p>
+        %s
+        <h2>What we look for</h2>
+        <ul class="checklist">
+          <li>A reliable way to get to homes in your area</li>
+          <li>Clear communication with the office and the family</li>
+          <li>Patience with dementia, recovery, and slow mornings</li>
+          <li>Willingness to complete background screening and training</li>
+          <li>Respect for the fact that you are a guest in the house</li>
+        </ul>
+        <p>Experience helps and is not always required. The office would rather teach a dependable person than hire a résumé that does not show up. Pay and openings change, so ask what is current when you apply.</p>
+        <h2>How to apply</h2>
+        <p>Use the application, or call the office nearest you and say you want to work. Please do not visit a client's home to drop off an application.</p>
+        %s
+      </div>
+    </section>
+    %s
+    %s
+    %s
+    """ % (
+        crumbs_html(depth, [("Home", "/"), ("Careers", None)]),
+        esc(city_list()),
+        esc(headline),
+        esc(lede),
+        apply_link,
+        why,
+        apply_link,
+        benefits,
+        stories,
+        referral,
+    )
+
+
+def referral_form(depth):
+    return """
+    <form class="form" data-sunshine-form="referral" novalidate>
+      <h2>Send a name</h2>
+      <p class="hp" aria-hidden="true"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></p>
+      <label>Your name<input name="name" required autocomplete="name"></label>
+      <label>Your phone<input name="phone" type="tel" required autocomplete="tel"></label>
+      <label>Your email<input name="email" type="email" required autocomplete="email"></label>
+      <label>Their name<input name="candidateName" required></label>
+      <label>Their phone<input name="candidatePhone" type="tel" required></label>
+      <label>Why you recommend them<textarea name="message" required></textarea></label>
+      <button class="btn btn-primary" type="submit">Send referral</button>
+    </form>
+    """
+
+
+def application_body():
+    url = "/careers/apply/"
+    depth = depth_of(url)
+    offices = "".join('<option>%s</option>' % esc(office["city"]) for office in OFFICES)
+    return """
+    <header class="page-hero">
+      <div class="wrap">
+        %s
+        <p class="eyebrow">Careers</p>
+        <h1>Apply to work with Sunshine.</h1>
+        <p class="lede">Tell us how to reach you, where you can work, and why this work fits. A person at the office reads every application.</p>
+      </div>
+    </header>
+    <section class="section">
+      <div class="wrap-narrow">
+        <form class="form" data-sunshine-form="application" enctype="multipart/form-data" novalidate>
+          <p class="hp" aria-hidden="true"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></p>
+          <div class="form-row">
+            <label>Your name<input name="name" required autocomplete="name"></label>
+            <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+          </div>
+          <label>Email<input name="email" type="email" required autocomplete="email"></label>
+          <label>Street address<input name="address" required autocomplete="street-address"></label>
+          <div class="form-row">
+            <label>City<input name="city" required autocomplete="address-level2"></label>
+            <label>Preferred office
+              <select name="preferredOffice" required>
+                <option value="">Select</option>
+                %s
+                <option>Either office</option>
+              </select>
+            </label>
+          </div>
+          <label>Resume (PDF or Word, up to 5 MB)<input name="resume" type="file" required accept=".pdf,.doc,.docx,application/pdf,application/msword"></label>
+          <label>Work experience<textarea name="experience" required></textarea></label>
+          <label>Certifications<textarea name="certifications" placeholder="CNA, CPR, first aid, or none yet"></textarea></label>
+          <label>Licenses<textarea name="licenses" placeholder="Driver license, CNA number, or none"></textarea></label>
+          <fieldset>
+            <legend>When you can work</legend>
+            <label class="check"><input type="checkbox" name="availability" value="Weekday mornings"> Weekday mornings</label>
+            <label class="check"><input type="checkbox" name="availability" value="Weekday afternoons"> Weekday afternoons</label>
+            <label class="check"><input type="checkbox" name="availability" value="Evenings"> Evenings</label>
+            <label class="check"><input type="checkbox" name="availability" value="Overnights"> Overnights</label>
+            <label class="check"><input type="checkbox" name="availability" value="Weekends"> Weekends</label>
+            <label class="check"><input type="checkbox" name="availability" value="Live-in"> Live-in</label>
+          </fieldset>
+          <h2>References</h2>
+          <div class="form-row">
+            <label>Reference name<input name="reference1Name" required></label>
+            <label>Reference phone<input name="reference1Phone" type="tel" required></label>
+          </div>
+          <label>How you know them<input name="reference1Relation" required></label>
+          <div class="form-row">
+            <label>Second reference name<input name="reference2Name"></label>
+            <label>Second reference phone<input name="reference2Phone" type="tel"></label>
+          </div>
+          <label>How you know them<input name="reference2Relation"></label>
+          <label>Why you want to work at Sunshine<textarea name="coverLetter" required></textarea></label>
+          <div class="form-row">
+            <label>Are you authorized to work in the United States?
+              <select name="workAuthorized" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+            </label>
+            <label>Do you have reliable transportation?
+              <select name="transportation" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Will you complete a background check?
+              <select name="backgroundCheck" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+            </label>
+            <label>Do you have a valid driver license?
+              <select name="driversLicense" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>CPR or first aid
+              <select name="cpr" required><option value="">Select</option><option value="yes">Yes</option><option value="in-progress">In progress</option><option value="no">Not yet</option></select>
+            </label>
+            <label>Can you help someone move safely, or do you need to talk about it?
+              <select name="transfers" required><option value="">Select</option><option value="yes">Yes</option><option value="discuss">I need to discuss this</option><option value="no">No</option></select>
+            </label>
+          </div>
+          <label class="check"><input type="checkbox" name="consent" value="yes" required><span>You may contact me and my references about this application.</span></label>
+          <button class="btn btn-primary" type="submit">Submit application</button>
+        </form>
       </div>
     </section>
     """ % (
-        crumbs_html(depth, [("Home", "/"), ("Careers", None)]),
-        consult_form("careers"),
+        crumbs_html(depth, [("Home", "/"), ("Careers", "/careers/"), ("Apply", None)]),
+        offices,
+    )
+
+
+def blog_index_body():
+    url = "/blog/"
+    depth = depth_of(url)
+    cards = []
+    for post in BLOG_POSTS:
+        slug = str(post.get("slug") or "")
+        cards.append(
+            '<article class="card"><div class="card-body"><h3>%s</h3><p>%s</p><a class="more" href="%s">Read article</a></div></article>'
+            % (esc(post.get("title") or ""), esc(post.get("excerpt") or ""), href(depth, "/blog/" + slug + "/"))
+        )
+    empty = "<p>New articles will appear here.</p>" if not cards else ""
+    return """
+    <header class="page-hero">
+      <div class="wrap">
+        %s
+        <p class="eyebrow">Care notes</p>
+        <h1>Practical notes for families.</h1>
+        <p class="lede">Short explanations from the Sunshine offices. Nothing here replaces a conversation about your own house.</p>
+      </div>
+    </header>
+    <section class="section"><div class="wrap cards">%s%s</div></section>
+    %s
+    """ % (
+        crumbs_html(depth, [("Home", "/"), ("Articles", None)]),
+        "".join(cards),
+        empty,
+        cta(depth),
+    )
+
+
+def blog_post_body(post):
+    slug = str(post.get("slug") or "")
+    url = "/blog/" + slug + "/"
+    depth = depth_of(url)
+    title = str(post.get("title") or "Article")
+    return """
+    <header class="page-hero">
+      <div class="wrap">
+        %s
+        <p class="eyebrow">Care notes</p>
+        <h1>%s</h1>
+        <p class="lede">%s</p>
+      </div>
+    </header>
+    <section class="section"><div class="wrap prose">%s<p><a href="%s">All articles</a></p></div></section>
+    %s
+    """ % (
+        crumbs_html(depth, [("Home", "/"), ("Articles", "/blog/"), (title, None)]),
+        esc(title),
+        esc(post.get("excerpt") or ""),
+        rich_text(post.get("body") or ""),
+        href(depth, "/blog/"),
+        cta(depth),
     )
 
 
@@ -1822,7 +2468,6 @@ def pages():
     )
     for o in OFFICES:
         url = "/locations/" + o["slug"] + "/"
-        copy = LOCATION_COPY[o["slug"]]
         add(
             url,
             "Home Care in %s, OR | Sunshine In Home Care" % o["city"],
@@ -1860,7 +2505,7 @@ def pages():
                         "name": q,
                         "acceptedAnswer": {"@type": "Answer", "text": a},
                     }
-                    for q, a in FAQS
+                    for q, a in faq_pairs()
                 ],
             },
         ],
@@ -1873,6 +2518,37 @@ def pages():
         careers_body(),
         [crumbs_ld([("Home", "/"), ("Careers", None)], "/careers/")],
     )
+    if feature("careers"):
+        add(
+            "/careers/apply/",
+            "Apply for Caregiver Work | Sunshine In Home Care",
+            "Apply to work as a caregiver with family-owned Sunshine In Home Care in Grants Pass and Medford.",
+            "careers",
+            application_body(),
+            [crumbs_ld([("Home", "/"), ("Careers", "/careers/"), ("Apply", None)], "/careers/apply/")],
+        )
+    if feature("blog"):
+        add(
+            "/blog/",
+            "Care Notes for Families | Sunshine In Home Care",
+            "Short articles from Sunshine In Home Care about starting home care in Grants Pass and Medford.",
+            "blog",
+            blog_index_body(),
+            [crumbs_ld([("Home", "/"), ("Articles", None)], "/blog/")],
+        )
+        for post in BLOG_POSTS:
+            slug = str(post.get("slug") or "")
+            if not re.fullmatch(r"[a-z0-9-]+", slug):
+                continue
+            post_url = "/blog/" + slug + "/"
+            add(
+                post_url,
+                "%s | Sunshine In Home Care" % str(post.get("title") or "Article")[:42],
+                str(post.get("excerpt") or "A note from Sunshine In Home Care.")[:160],
+                "blog",
+                blog_post_body(post),
+                [crumbs_ld([("Home", "/"), ("Articles", "/blog/"), (str(post.get("title") or "Article"), None)], post_url)],
+            )
     add(
         "/privacy/",
         "Privacy | Sunshine In Home Care",
@@ -1938,7 +2614,10 @@ def main():
     )
     (ROOT / "404.html").write_text(not_found, encoding="utf-8")
 
+    skip = {".next", "node_modules", ".git"}
     for path in list(ROOT.rglob("*.html")):
+        if any(part in skip for part in path.parts):
+            continue
         errors.extend(check(path.read_text(encoding="utf-8"), path))
     urls = [p["url"] if p["url"] != "/" else "/" for p in all_pages]
     write_sitemap([u if u != "/" else "/" for u in urls])
@@ -1948,5 +2627,55 @@ def main():
     print("Wrote %s pages" % (len(all_pages) + 1))
 
 
-if __name__ == "__main__":
+def normalize_url(raw):
+    if not raw or raw == "/":
+        return "/"
+    text = raw.split("?")[0].split("#")[0]
+    if not text.startswith("/"):
+        text = "/" + text
+    if text != "/" and not text.endswith("/"):
+        text += "/"
+    return text
+
+
+def render_page(url):
+    url = normalize_url(url)
+    if url == "/404.html":
+        page = {
+            "url": "/404.html",
+            "title": "Page not found | Sunshine In Home Care",
+            "description": "This page is missing. Call Sunshine In Home Care or return to the homepage.",
+            "section": "",
+            "preload": None,
+            "depth": 0,
+        }
+        return shell(page, not_found_body(), []), 404
+    for page in pages():
+        if page["url"] == url:
+            return shell(page, page["body"], page["schemas"]), 200
+    page = {
+        "url": "/404.html",
+        "title": "Page not found | Sunshine In Home Care",
+        "description": "This page is missing. Call Sunshine In Home Care or return to the homepage.",
+        "section": "",
+        "preload": None,
+        "depth": 0,
+    }
+    return shell(page, not_found_body(), []), 404
+
+
+def cli():
+    if len(sys.argv) > 1 and sys.argv[1] == "--render":
+        if len(sys.argv) < 3:
+            print("usage: build_site.py --render /path/", file=sys.stderr)
+            raise SystemExit(2)
+        apply_content(json.load(sys.stdin))
+        html, _status = render_page(sys.argv[2])
+        sys.stdout.write(html)
+        raise SystemExit(0)
+    load_content_file()
     main()
+
+
+if __name__ == "__main__":
+    cli()

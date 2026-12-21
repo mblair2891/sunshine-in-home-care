@@ -3,3 +3,13 @@ __pycache__/
 *.pyc
 .venv/
 .python-version
+node_modules/
+.next/
+*.tsbuildinfo
+.env
+.env.local
+data/*.db
+data/*.db-journal
+data/uploads/
+prisma/*.db
+prisma/*.db-journal

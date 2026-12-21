@@ -1,0 +1,62 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { notifyOffice } from "@/lib/notify";
+import { guardPublicWrite, isSpam } from "@/lib/public-guard";
+import { getSettings } from "@/lib/settings-store";
+
+export const runtime = "nodejs";
+
+function value(form: FormData, key: string) {
+  const found = form.get(key);
+  return typeof found === "string" ? found.trim() : "";
+}
+
+export async function POST(request: Request) {
+  const blocked = guardPublicWrite(request, "consultation", 12);
+  if (blocked) return blocked;
+  const contentType = request.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    const json = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!json) return NextResponse.json({ error: "The form could not be read." }, { status: 400 });
+    const data = new FormData();
+    for (const [key, item] of Object.entries(json)) data.set(key, String(item ?? ""));
+    return saveConsultation(data);
+  }
+  const form = await request.formData().catch(() => null);
+  if (!form) return NextResponse.json({ error: "The form could not be read." }, { status: 400 });
+  return saveConsultation(form);
+}
+
+async function saveConsultation(form: FormData) {
+  if (isSpam(form.get("company"))) return NextResponse.json({ ok: true });
+  const name = value(form, "name");
+  const email = value(form, "email");
+  const phone = value(form, "phone");
+  const message = value(form, "message");
+  if (!name || !email.includes("@") || phone.replace(/\D/g, "").length < 10) {
+    return NextResponse.json({ error: "Enter your name, a valid email, and a 10-digit phone number." }, { status: 400 });
+  }
+  const detail = JSON.stringify({
+    office: value(form, "office"),
+    care: value(form, "care"),
+    who: value(form, "who"),
+    timing: value(form, "timing"),
+    message,
+  });
+  const settings = (await getSettings()).settings;
+  const inquiry = await prisma.inquiry.create({
+    data: { kind: "consultation", name, email, phone, detail },
+  });
+  const mailed = await notifyOffice(
+    settings,
+    "consultation.created",
+    {
+      to: settings.consultationRecipients,
+      subject: "Consultation request — Sunshine In Home Care",
+      text: `${name}\n${phone}\n${email}\n\n${detail}`,
+    },
+    { id: inquiry.id, name, email, phone, detail: JSON.parse(detail) },
+  );
+  await prisma.inquiry.update({ where: { id: inquiry.id }, data: { emailSent: mailed.emailed, emailNote: mailed.note } });
+  return NextResponse.json({ ok: true });
+}

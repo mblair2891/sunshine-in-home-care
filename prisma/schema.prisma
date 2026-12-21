@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SiteContent {
+  id        String   @id
+  data      String
+  updatedAt DateTime @updatedAt
+  updatedBy String   @default("")
+}
+
+model SiteSettings {
+  id        String   @id
+  data      String
+  updatedAt DateTime @updatedAt
+  updatedBy String   @default("")
+}
+
+model JobApplication {
+  id              String   @id @default(cuid())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  status          String   @default("new")
+  name            String
+  email           String
+  phone           String
+  address         String
+  city            String
+  preferredOffice String   @default("")
+  experience      String
+  certifications  String   @default("")
+  licenses        String   @default("")
+  availability    String   @default("")
+  referenceNotes  String   @default("")
+  coverLetter     String
+  screening       String   @default("{}")
+  resumePath      String   @default("")
+  resumeName      String   @default("")
+  emailSent       Boolean  @default(false)
+  emailNote       String   @default("")
+  notes           String   @default("")
+}
+
+model Inquiry {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  kind      String
+  status    String   @default("new")
+  name      String
+  email     String
+  phone     String
+  detail    String
+  emailSent Boolean  @default(false)
+  emailNote String   @default("")
+}
+
+model BlogPost {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  excerpt   String
+  body      String
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CaregiverStory {
+  id        String   @id @default(cuid())
+  title     String
+  summary   String
+  body      String
+  published Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model KnowledgeEntry {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  status    String   @default("approved")
+  source    String   @default("admin")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ChatSession {
+  id          String        @id @default(cuid())
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  handedOff   Boolean       @default(false)
+  visitorName String        @default("")
+  messages    ChatMessage[]
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      String
+  content   String
+  confident Boolean     @default(true)
+  feedback  String      @default("")
+  createdAt DateTime    @default(now())
+}
