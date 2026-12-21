@@ -188,7 +188,7 @@ npx wrangler secret put ADMIN_EMAIL
 npx wrangler secret put ADMIN_PASSWORD
 ```
 
-`npm run preview` builds the Worker and opens it locally. `npm run deploy` builds and deploys it. On Cloudflare Workers Builds, set the build command to `npx opennextjs-cloudflare build` and the deploy command to `npx wrangler deploy`.
+`npm run preview` builds the Worker and opens it locally. `npm run deploy` builds and deploys it. On Cloudflare Pages or Workers Builds, set the build command to `npm run build` (or `npm run pages:build`) and the deploy command to `npx wrangler deploy`. The build command runs OpenNext, which writes `.open-next`. The deploy command needs that folder.
 
 Saving in the admin updates D1 immediately. The public HTML is still built by `scripts/build_site.py` on a machine with Python. That step does not run inside the Worker. `npm run preview` and `npm run deploy` copy the built HTML, CSS, and images into the Worker assets after the OpenNext build. Run `python3 scripts/build_site.py` before a deploy when the public pages should include the latest saved text. On your own computer, `npm run dev` still rebuilds a page from D1 when Python is available.
 
