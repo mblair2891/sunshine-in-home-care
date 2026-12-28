@@ -803,70 +803,14 @@ def cta(depth):
     """ % (phone_lines().replace("</a><a", "</a><br><a"), href(depth, "/contact/"))
 
 
-def form_fields(kind):
-    care_options = "".join(
-        '<option>%s</option>' % esc(s["name"]) for s in SERVICES
+def select_options(names, chosen=""):
+    return "".join(
+        "<option%s>%s</option>" % (" selected" if name == chosen else "", esc(name)) for name in names
     )
-    offices = "".join(
-        '<option>%s office</option>' % esc(o["city"]) for o in OFFICES
-    )
-    extra = ""
-    if kind == "consultation":
-        extra = """
-        <div class="form-row">
-          <label>Who needs care?
-            <select name="who" required>
-              <option value="">Select</option>
-              <option>A parent</option>
-              <option>A spouse or partner</option>
-              <option>Myself</option>
-              <option>Another family member</option>
-              <option>I am a discharge planner or professional</option>
-            </select>
-          </label>
-          <label>When do you hope to start?
-            <input name="timing" type="text" autocomplete="off" placeholder="This week, after surgery on the 20th…">
-          </label>
-        </div>
-        """
-    role = ""
-    if kind == "careers":
-        role = """
-        <label>Role you want
-          <select name="role" required>
-            <option value="">Select</option>
-            <option>Caregiver</option>
-            <option>Overnight or live-in caregiver</option>
-            <option>Office and scheduling</option>
-            <option>Something else</option>
-          </select>
-        </label>
-        <label>City you live in
-          <input name="city" required autocomplete="address-level2">
-        </label>
-        """
-    care = ""
-    if kind != "careers":
-        care = """
-        <div class="form-row">
-          <label>Nearest office
-            <select name="office" required>
-              <option value="">Select</option>
-              %s
-              <option>Not sure yet</option>
-            </select>
-          </label>
-          <label>Help you are looking for
-            <select name="care" required>
-              <option value="">Select</option>
-              %s
-              <option>Not sure yet</option>
-            </select>
-          </label>
-        </div>
-        %s
-        """ % (offices, care_options, extra)
-    message_label = "Why you want to work with Sunshine" if kind == "careers" else "What should we know?"
+
+
+def form_fields(office="", care=""):
+    # Only a name, a phone, and consent are required. The coordinator asks the rest on the call.
     return """
     <p class="hp" aria-hidden="true"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></p>
     <div class="form-row">
@@ -877,23 +821,38 @@ def form_fields(kind):
         <input name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="(541) 555-0100">
       </label>
     </div>
-    <label>Email
-      <input name="email" type="email" required autocomplete="email">
+    <div class="form-row">
+      <label>Nearest office
+        <select name="office">
+          <option>Not sure yet</option>
+          %s
+        </select>
+      </label>
+      <label>Help you are looking for
+        <select name="care">
+          <option>Not sure yet</option>
+          %s
+        </select>
+      </label>
+    </div>
+    <label>Email (optional)
+      <input name="email" type="email" autocomplete="email">
     </label>
-    %s
-    %s
-    <label>%s
-      <textarea name="message" %s></textarea>
+    <label>Anything we should know? (optional)
+      <textarea name="message" rows="3" placeholder="Who needs care, and when you hope to start"></textarea>
     </label>
     <label class="check">
       <input type="checkbox" name="consent" value="yes" required>
       <span>You may call or email me about this request. Sunshine will not sell this information.</span>
     </label>
-    """ % (care, role, message_label, "required" if kind == "careers" else "")
+    """ % (
+        select_options(["%s office" % o["city"] for o in OFFICES], office),
+        select_options([s["name"] for s in SERVICES], care),
+    )
 
 
-def consult_form(kind="consultation"):
-    if kind == "consultation" and not feature("consultationForm"):
+def consult_form(office="", care=""):
+    if not feature("consultationForm"):
         return """
         <div class="form">
           <h2>Call the office</h2>
@@ -901,20 +860,41 @@ def consult_form(kind="consultation"):
           %s
         </div>
         """ % phone_stack()
-    title = "Apply to join the team" if kind == "careers" else "Request a free in-home consultation"
-    button = "Submit application" if kind == "careers" else "Schedule a Free In-Home Consultation"
-    note = "Calling is fastest if you need someone soon. This form is saved for the office, and a coordinator will call you back."
     return """
-    <form class="form" data-sunshine-form="%s" novalidate>
-      <h2>%s</h2>
-      <p class="form-note">%s</p>
+    <form class="form" id="request" data-sunshine-form="consultation" novalidate>
+      <h2>Request a free in-home consultation</h2>
+      <p class="form-note">Leave your name and number, and a coordinator will call you back. If you need someone soon, calling is fastest.</p>
       %s
-      <button class="btn btn-primary" type="submit">%s</button>
+      <button class="btn btn-primary" type="submit">Request my free visit</button>
     </form>
-    """ % (kind, title, note, form_fields(kind), button)
+    """ % form_fields(office, care)
+
+
+def request_section(office="", care=""):
+    return """
+    <section class="section band">
+      <div class="wrap split">
+        <div class="prose">
+          <h2>Tell us who needs help.</h2>
+          <p>A coordinator calls you back, confirms the town, and sets a free visit at the house. You get a written plan and a price. There is no fee and no obligation.</p>
+          <p>Would you rather talk now? Call the nearest office.</p>
+          %s
+        </div>
+        <div class="panel">%s</div>
+      </div>
+    </section>
+    """ % (phone_stack(), consult_form(office, care))
+
+
+def main_action(depth, section):
+    """The one button a visitor sees on every screen: apply on job pages, a visit elsewhere."""
+    if section == "careers" and feature("careers"):
+        return href(depth, "/careers/apply/") + "#apply", "Apply Now", "Apply"
+    return href(depth, "/contact/") + "#request", "Free Consultation", "Consult"
 
 
 def header(depth, section):
+    action_url, action_label, action_short = main_action(depth, section)
     service_links = ['<a href="%s">All services</a>' % href(depth, "/services/")]
     for s in SERVICES:
         service_links.append(
@@ -992,7 +972,7 @@ def header(depth, section):
         </nav>
         <div class="header-actions">
           <button class="btn btn-ghost js-call" type="button">Call Now</button>
-          <a class="btn btn-primary" href="%s"><span class="wide-label">Free Consultation</span><span class="short-label">Consult</span></a>
+          <a class="btn btn-primary" href="%s"><span class="wide-label">%s</span><span class="short-label">%s</span></a>
         </div>
       </header>
     </div>
@@ -1011,7 +991,9 @@ def header(depth, section):
         href(depth, "/faq/"),
         current("faq"),
         "".join(extra_nav),
-        href(depth, "/contact/"),
+        action_url,
+        action_label,
+        action_short,
     )
 
 
@@ -1048,7 +1030,8 @@ def page_extras(depth):
     return "\n".join(parts)
 
 
-def footer(depth):
+def footer(depth, section=""):
+    action_url, action_label, _short = main_action(depth, section)
     services = "".join(
         '<li><a href="%s">%s</a></li>' % (href(depth, "/services/" + s["slug"] + "/"), esc(s["nav"]))
         for s in SERVICES
@@ -1108,7 +1091,7 @@ def footer(depth):
     </div>
     <div class="mobile-bar">
       <button class="btn btn-ghost js-call" type="button">Call Now</button>
-      <a class="btn btn-primary" href="%s">Free Consultation</a>
+      <a class="btn btn-primary" href="%s">%s</a>
     </div>
     """ % (
         href(depth, "/"),
@@ -1128,7 +1111,8 @@ def footer(depth):
         esc(hours_clause()),
         esc(CONTENT["businessName"]),
         phone_sheet(),
-        href(depth, "/contact/"),
+        action_url,
+        action_label,
     )
 
 
@@ -1187,7 +1171,7 @@ def shell(page, body, schemas):
         blocks,
         header(depth, page["section"]),
         body,
-        footer(depth),
+        footer(depth, page["section"]),
         page_extras(depth),
         asset(depth, "js/main.js"),
     )
@@ -1238,7 +1222,7 @@ def service_body(s):
         <h1>%s</h1>
         <p class="lede">%s</p>
         <div class="btn-row">
-          <a class="btn btn-primary" href="%s">Schedule a Free In-Home Consultation</a>
+          <a class="btn btn-primary" href="#request">Schedule a Free In-Home Consultation</a>
           <button class="btn btn-ghost js-call" type="button">Call Now</button>
         </div>
       </div>
@@ -1271,7 +1255,6 @@ def service_body(s):
         crumbs,
         esc(s["h1"]),
         esc(s["lead"]),
-        href(depth, "/contact/"),
         asset(depth, s["image"]),
         *( (1600, 900) if s["image"].endswith(("porch.jpg", "hero.jpg")) else (1600, 1066) ),
         esc(s["alt"]),
@@ -1282,7 +1265,7 @@ def service_body(s):
         href(depth, "/how-we-work/"),
         side_card(depth),
         related_services(depth, s["slug"]),
-        cta(depth),
+        request_section(care=s["name"]),
     )
 
 
@@ -1436,7 +1419,7 @@ def home_body():
           <p class="tagline">%s</p>
           <p class="lede">%s</p>
           <div class="btn-row">
-            <a class="btn btn-primary" href="%s">Schedule a Free In-Home Consultation</a>
+            <a class="btn btn-primary" href="#request">Schedule a Free In-Home Consultation</a>
             <button class="btn btn-ghost js-call" type="button">Call Now</button>
           </div>
           <ul class="hero-points">
@@ -1445,6 +1428,7 @@ def home_body():
             <li>Nurse-supervised training</li>
             <li>Non-medical private duty</li>
           </ul>
+          %s
         </div>
         <div class="hero-media">
           <img src="images/hero.jpg" width="1600" height="900" alt="A caregiver and an older woman looking through a photo album on a sunlit sofa" fetchpriority="high">
@@ -1462,6 +1446,7 @@ def home_body():
       <article><strong>A real match</strong><span>Personality, schedule, and skills — then a rematch if the fit is wrong.</span></article>
       <article><strong>Flexible hours</strong><span>Short visits, weekends, recovery care, overnights, and 24/7.</span></article>
     </div>
+    %s
     <section class="section">
       <div class="wrap split">
         <img src="images/porch.jpg" width="1600" height="900" alt="An older couple and a caregiver talking over coffee on a craftsman porch" loading="lazy">
@@ -1502,14 +1487,13 @@ def home_body():
     </section>
     %s
     <section class="section band">
-      <div class="wrap two-col">
+      <div class="wrap-narrow">
         <div>
           <p class="eyebrow">Questions families ask first</p>
           <h2>Cost, hours, and what "non-medical" means.</h2>
           <div class="faq">%s</div>
           <p><a href="%s">Read the full FAQ</a></p>
         </div>
-        <div class="panel">%s</div>
       </div>
     </section>
     %s
@@ -1518,8 +1502,9 @@ def home_body():
         esc(CONTENT["heroTitle"]),
         esc(CONTENT["tagline"]),
         esc(CONTENT["heroLede"]),
-        href(depth, "/contact/"),
+        '<p class="job-line">Looking for caregiver work? <a href="%s">Apply here</a></p>' % href(depth, "/careers/apply/") if feature("careers") else "",
         phones,
+        request_section(),
         href(depth, "/about/"),
         href(depth, "/meet-the-staff/"),
         "".join(cards),
@@ -1528,7 +1513,6 @@ def home_body():
         home_reviews(depth, quotes) if feature("testimonials") else "",
         "".join(faq_preview),
         href(depth, "/faq/"),
-        consult_form(),
         home_promo(depth),
         cta(depth),
     )
@@ -1858,7 +1842,7 @@ def location_body(o):
         <p class="lede">%s</p>
         <div class="btn-row">
           <a class="btn btn-primary" href="tel:%s">Call %s</a>
-          <a class="btn btn-ghost" href="%s">Schedule a Free In-Home Consultation</a>
+          <a class="btn btn-ghost" href="#request">Schedule a Free In-Home Consultation</a>
         </div>
       </div>
     </header>
@@ -1890,7 +1874,6 @@ def location_body(o):
         esc(copy["lead"]),
         o["tel"],
         o["phone"],
-        href(depth, "/contact/"),
         esc(o["city"]),
         esc(CONTENT["businessName"]),
         esc(o["street"]),
@@ -1912,7 +1895,7 @@ def location_body(o):
         esc(towns),
         " and ".join(others) if others else "this is the only office listed",
         side_card(depth),
-        cta(depth),
+        request_section(office="%s office" % o["city"]),
     )
 
 
@@ -1950,9 +1933,6 @@ def contact_body():
         <p class="lede">%s</p>
       </div>
     </header>
-    <section class="section">
-      <div class="wrap loc-grid">%s</div>
-    </section>
     <section class="section band">
       <div class="wrap two-col">
         <div class="panel">%s</div>
@@ -1970,10 +1950,12 @@ def contact_body():
         </div>
       </div>
     </section>
+    <section class="section">
+      <div class="wrap loc-grid">%s</div>
+    </section>
     """ % (
         crumbs_html(depth, [("Home", "/"), ("Contact", None)]),
         esc(CONTENT["contactLede"]),
-        "".join(cards),
         consult_form(),
         EMAIL,
         EMAIL,
@@ -1982,6 +1964,7 @@ def contact_body():
         calendly_paragraph(),
         href(depth, "/how-we-work/"),
         href(depth, "/faq/"),
+        "".join(cards),
     )
 
 
@@ -2118,33 +2101,22 @@ def application_body():
         %s
         <p class="eyebrow">Careers</p>
         <h1>Apply to work with Sunshine.</h1>
-        <p class="lede">Tell us how to reach you, where you can work, and why this work fits. A person at the office reads every application.</p>
+        <p class="lede">Tell us how to reach you, where you can work, and which hours suit you. It takes a few minutes, and you do not need a resume. A person at the office reads every application.</p>
       </div>
     </header>
     <section class="section">
       <div class="wrap-narrow">
-        <form class="form" data-sunshine-form="application" enctype="multipart/form-data" novalidate>
+        <form class="form" id="apply" data-sunshine-form="application" enctype="multipart/form-data" novalidate>
           <p class="hp" aria-hidden="true"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></p>
+          <h2>The basics</h2>
           <div class="form-row">
             <label>Your name<input name="name" required autocomplete="name"></label>
-            <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+            <label>Phone<input name="phone" type="tel" required autocomplete="tel" inputmode="tel"></label>
           </div>
-          <label>Email<input name="email" type="email" required autocomplete="email"></label>
-          <label>Street address<input name="address" required autocomplete="street-address"></label>
           <div class="form-row">
-            <label>City<input name="city" required autocomplete="address-level2"></label>
-            <label>Preferred office
-              <select name="preferredOffice" required>
-                <option value="">Select</option>
-                %s
-                <option>Either office</option>
-              </select>
-            </label>
+            <label>Email<input name="email" type="email" required autocomplete="email"></label>
+            <label>City you live in<input name="city" required autocomplete="address-level2"></label>
           </div>
-          <label>Resume (PDF or Word, up to 5 MB)<input name="resume" type="file" required accept=".pdf,.doc,.docx,application/pdf,application/msword"></label>
-          <label>Work experience<textarea name="experience" required></textarea></label>
-          <label>Certifications<textarea name="certifications" placeholder="CNA, CPR, first aid, or none yet"></textarea></label>
-          <label>Licenses<textarea name="licenses" placeholder="Driver license, CNA number, or none"></textarea></label>
           <fieldset>
             <legend>When you can work</legend>
             <label class="check"><input type="checkbox" name="availability" value="Weekday mornings"> Weekday mornings</label>
@@ -2154,43 +2126,57 @@ def application_body():
             <label class="check"><input type="checkbox" name="availability" value="Weekends"> Weekends</label>
             <label class="check"><input type="checkbox" name="availability" value="Live-in"> Live-in</label>
           </fieldset>
-          <h2>References</h2>
-          <div class="form-row">
-            <label>Reference name<input name="reference1Name" required></label>
-            <label>Reference phone<input name="reference1Phone" type="tel" required></label>
-          </div>
-          <label>How you know them<input name="reference1Relation" required></label>
-          <div class="form-row">
-            <label>Second reference name<input name="reference2Name"></label>
-            <label>Second reference phone<input name="reference2Phone" type="tel"></label>
-          </div>
-          <label>How you know them<input name="reference2Relation"></label>
-          <label>Why you want to work at Sunshine<textarea name="coverLetter" required></textarea></label>
           <div class="form-row">
             <label>Are you authorized to work in the United States?
               <select name="workAuthorized" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
             </label>
-            <label>Do you have reliable transportation?
-              <select name="transportation" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
-            </label>
-          </div>
-          <div class="form-row">
             <label>Will you complete a background check?
               <select name="backgroundCheck" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
             </label>
-            <label>Do you have a valid driver license?
-              <select name="driversLicense" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
-            </label>
           </div>
-          <div class="form-row">
-            <label>CPR or first aid
-              <select name="cpr" required><option value="">Select</option><option value="yes">Yes</option><option value="in-progress">In progress</option><option value="no">Not yet</option></select>
-            </label>
-            <label>Can you help someone move safely, or do you need to talk about it?
-              <select name="transfers" required><option value="">Select</option><option value="yes">Yes</option><option value="discuss">I need to discuss this</option><option value="no">No</option></select>
-            </label>
-          </div>
-          <label class="check"><input type="checkbox" name="consent" value="yes" required><span>You may contact me and my references about this application.</span></label>
+          <label>Caregiving experience (optional)<textarea name="experience" rows="3" placeholder="A sentence or two is fine. Caring for family counts."></textarea></label>
+          <label>Resume (optional, PDF or Word, up to 5 MB)<input name="resume" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword"></label>
+          <details class="more-fields">
+            <summary>Add more now to save time later (optional)</summary>
+            <div class="form">
+              <label>Street address<input name="address" autocomplete="street-address"></label>
+              <label>Preferred office
+                <select name="preferredOffice">
+                  <option>Either office</option>
+                  %s
+                </select>
+              </label>
+              <div class="form-row">
+                <label>Do you have reliable transportation?
+                  <select name="transportation"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+                </label>
+                <label>Do you have a valid driver license?
+                  <select name="driversLicense"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>CPR or first aid
+                  <select name="cpr"><option value="">Select</option><option value="yes">Yes</option><option value="in-progress">In progress</option><option value="no">Not yet</option></select>
+                </label>
+                <label>Can you help someone move safely?
+                  <select name="transfers"><option value="">Select</option><option value="yes">Yes</option><option value="discuss">I need to discuss this</option><option value="no">No</option></select>
+                </label>
+              </div>
+              <label>Certifications and licenses<textarea name="certifications" rows="2" placeholder="CNA, CPR, first aid"></textarea></label>
+              <div class="form-row">
+                <label>Reference name<input name="reference1Name"></label>
+                <label>Reference phone<input name="reference1Phone" type="tel"></label>
+              </div>
+              <label>How you know them<input name="reference1Relation"></label>
+              <div class="form-row">
+                <label>Second reference name<input name="reference2Name"></label>
+                <label>Second reference phone<input name="reference2Phone" type="tel"></label>
+              </div>
+              <label>How you know them<input name="reference2Relation"></label>
+              <label>Why you want to work at Sunshine<textarea name="coverLetter" rows="3"></textarea></label>
+            </div>
+          </details>
+          <label class="check"><input type="checkbox" name="consent" value="yes" required><span>You may contact me, and any references I list, about this application.</span></label>
           <button class="btn btn-primary" type="submit">Submit application</button>
         </form>
       </div>
@@ -2513,8 +2499,8 @@ def pages():
     )
     add(
         "/careers/",
-        "Caregiver Jobs in Southern Oregon | Sunshine In Home Care",
-        "Apply for caregiver work with family-owned Sunshine In Home Care in Grants Pass and Medford. Training and nurse oversight included.",
+        "Caregiver Jobs in Grants Pass & Medford, OR | Sunshine",
+        "Caregiver jobs in Grants Pass and Medford with family-owned Sunshine In Home Care. Training included. Apply in a few minutes, no resume needed.",
         "careers",
         careers_body(),
         [crumbs_ld([("Home", "/"), ("Careers", None)], "/careers/")],

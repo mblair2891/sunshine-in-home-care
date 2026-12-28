@@ -156,10 +156,7 @@
       }
       var file = form.querySelector("input[type='file']");
       if (file) {
-        if (!file.files || !file.files.length) {
-          setError(file, "Attach a resume as a PDF or Word file.");
-          ok = false;
-        } else {
+        if (file.files && file.files.length) {
           var resume = file.files[0];
           if (!/\.(pdf|doc|docx)$/i.test(resume.name)) {
             setError(file, "Use a PDF, DOC, or DOCX file.");

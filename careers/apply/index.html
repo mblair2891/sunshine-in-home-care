@@ -64,7 +64,7 @@
         </nav>
         <div class="header-actions">
           <button class="btn btn-ghost js-call" type="button">Call Now</button>
-          <a class="btn btn-primary" href="../../contact/"><span class="wide-label">Free Consultation</span><span class="short-label">Consult</span></a>
+          <a class="btn btn-primary" href="../../careers/apply/#apply"><span class="wide-label">Apply Now</span><span class="short-label">Apply</span></a>
         </div>
       </header>
     </div>
@@ -76,33 +76,22 @@
         <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../careers/">Careers</a><span aria-hidden="true">/</span><span>Apply</span></nav>
         <p class="eyebrow">Careers</p>
         <h1>Apply to work with Sunshine.</h1>
-        <p class="lede">Tell us how to reach you, where you can work, and why this work fits. A person at the office reads every application.</p>
+        <p class="lede">Tell us how to reach you, where you can work, and which hours suit you. It takes a few minutes, and you do not need a resume. A person at the office reads every application.</p>
       </div>
     </header>
     <section class="section">
       <div class="wrap-narrow">
-        <form class="form" data-sunshine-form="application" enctype="multipart/form-data" novalidate>
+        <form class="form" id="apply" data-sunshine-form="application" enctype="multipart/form-data" novalidate>
           <p class="hp" aria-hidden="true"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></p>
+          <h2>The basics</h2>
           <div class="form-row">
             <label>Your name<input name="name" required autocomplete="name"></label>
-            <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+            <label>Phone<input name="phone" type="tel" required autocomplete="tel" inputmode="tel"></label>
           </div>
-          <label>Email<input name="email" type="email" required autocomplete="email"></label>
-          <label>Street address<input name="address" required autocomplete="street-address"></label>
           <div class="form-row">
-            <label>City<input name="city" required autocomplete="address-level2"></label>
-            <label>Preferred office
-              <select name="preferredOffice" required>
-                <option value="">Select</option>
-                <option>Grants Pass</option><option>Medford</option>
-                <option>Either office</option>
-              </select>
-            </label>
+            <label>Email<input name="email" type="email" required autocomplete="email"></label>
+            <label>City you live in<input name="city" required autocomplete="address-level2"></label>
           </div>
-          <label>Resume (PDF or Word, up to 5 MB)<input name="resume" type="file" required accept=".pdf,.doc,.docx,application/pdf,application/msword"></label>
-          <label>Work experience<textarea name="experience" required></textarea></label>
-          <label>Certifications<textarea name="certifications" placeholder="CNA, CPR, first aid, or none yet"></textarea></label>
-          <label>Licenses<textarea name="licenses" placeholder="Driver license, CNA number, or none"></textarea></label>
           <fieldset>
             <legend>When you can work</legend>
             <label class="check"><input type="checkbox" name="availability" value="Weekday mornings"> Weekday mornings</label>
@@ -112,43 +101,57 @@
             <label class="check"><input type="checkbox" name="availability" value="Weekends"> Weekends</label>
             <label class="check"><input type="checkbox" name="availability" value="Live-in"> Live-in</label>
           </fieldset>
-          <h2>References</h2>
-          <div class="form-row">
-            <label>Reference name<input name="reference1Name" required></label>
-            <label>Reference phone<input name="reference1Phone" type="tel" required></label>
-          </div>
-          <label>How you know them<input name="reference1Relation" required></label>
-          <div class="form-row">
-            <label>Second reference name<input name="reference2Name"></label>
-            <label>Second reference phone<input name="reference2Phone" type="tel"></label>
-          </div>
-          <label>How you know them<input name="reference2Relation"></label>
-          <label>Why you want to work at Sunshine<textarea name="coverLetter" required></textarea></label>
           <div class="form-row">
             <label>Are you authorized to work in the United States?
               <select name="workAuthorized" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
             </label>
-            <label>Do you have reliable transportation?
-              <select name="transportation" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
-            </label>
-          </div>
-          <div class="form-row">
             <label>Will you complete a background check?
               <select name="backgroundCheck" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
             </label>
-            <label>Do you have a valid driver license?
-              <select name="driversLicense" required><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
-            </label>
           </div>
-          <div class="form-row">
-            <label>CPR or first aid
-              <select name="cpr" required><option value="">Select</option><option value="yes">Yes</option><option value="in-progress">In progress</option><option value="no">Not yet</option></select>
-            </label>
-            <label>Can you help someone move safely, or do you need to talk about it?
-              <select name="transfers" required><option value="">Select</option><option value="yes">Yes</option><option value="discuss">I need to discuss this</option><option value="no">No</option></select>
-            </label>
-          </div>
-          <label class="check"><input type="checkbox" name="consent" value="yes" required><span>You may contact me and my references about this application.</span></label>
+          <label>Caregiving experience (optional)<textarea name="experience" rows="3" placeholder="A sentence or two is fine. Caring for family counts."></textarea></label>
+          <label>Resume (optional, PDF or Word, up to 5 MB)<input name="resume" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword"></label>
+          <details class="more-fields">
+            <summary>Add more now to save time later (optional)</summary>
+            <div class="form">
+              <label>Street address<input name="address" autocomplete="street-address"></label>
+              <label>Preferred office
+                <select name="preferredOffice">
+                  <option>Either office</option>
+                  <option>Grants Pass</option><option>Medford</option>
+                </select>
+              </label>
+              <div class="form-row">
+                <label>Do you have reliable transportation?
+                  <select name="transportation"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+                </label>
+                <label>Do you have a valid driver license?
+                  <select name="driversLicense"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>CPR or first aid
+                  <select name="cpr"><option value="">Select</option><option value="yes">Yes</option><option value="in-progress">In progress</option><option value="no">Not yet</option></select>
+                </label>
+                <label>Can you help someone move safely?
+                  <select name="transfers"><option value="">Select</option><option value="yes">Yes</option><option value="discuss">I need to discuss this</option><option value="no">No</option></select>
+                </label>
+              </div>
+              <label>Certifications and licenses<textarea name="certifications" rows="2" placeholder="CNA, CPR, first aid"></textarea></label>
+              <div class="form-row">
+                <label>Reference name<input name="reference1Name"></label>
+                <label>Reference phone<input name="reference1Phone" type="tel"></label>
+              </div>
+              <label>How you know them<input name="reference1Relation"></label>
+              <div class="form-row">
+                <label>Second reference name<input name="reference2Name"></label>
+                <label>Second reference phone<input name="reference2Phone" type="tel"></label>
+              </div>
+              <label>How you know them<input name="reference2Relation"></label>
+              <label>Why you want to work at Sunshine<textarea name="coverLetter" rows="3"></textarea></label>
+            </div>
+          </details>
+          <label class="check"><input type="checkbox" name="consent" value="yes" required><span>You may contact me, and any references I list, about this application.</span></label>
           <button class="btn btn-primary" type="submit">Submit application</button>
         </form>
       </div>
@@ -200,7 +203,7 @@
     </div>
     <div class="mobile-bar">
       <button class="btn btn-ghost js-call" type="button">Call Now</button>
-      <a class="btn btn-primary" href="../../contact/">Free Consultation</a>
+      <a class="btn btn-primary" href="../../careers/apply/#apply">Apply Now</a>
     </div>
     
   <script type="application/json" id="sunshine-chat">{"greeting": "Hello. I can help with services, a free home visit, and caregiver questions. If I am not sure, I will help you reach a person.", "phone": "(541) 500-1197", "email": "sunshine.inhomecare07@outlook.com"}</script>

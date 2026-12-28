@@ -41,7 +41,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-img { max-width: 100%; display: block; }
+img { max-width: 100%; height: auto; display: block; }
 
 a { color: var(--moss); text-underline-offset: 0.16em; }
 
@@ -609,7 +609,7 @@ strong { font-weight: 650; }
 .loc-card h3,
 .loc-card p { color: #f7f3eb; }
 
-.loc-card a { color: #fff; font-weight: 750; }
+.loc-card a:not(.btn) { color: #fff; font-weight: 750; }
 
 .loc-card .btn { margin-top: 0.6rem; }
 
@@ -752,6 +752,14 @@ strong { font-weight: 650; }
   display: grid;
   gap: 0.85rem;
 }
+
+.more-fields { border: 1px solid var(--line); border-radius: 16px; padding: 0.9rem 1rem; }
+.more-fields summary { cursor: pointer; font-weight: 750; }
+.more-fields .form { margin-top: 0.9rem; }
+
+.job-line { margin-top: 1rem; }
+
+.form { scroll-margin-top: 6rem; }
 
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
 

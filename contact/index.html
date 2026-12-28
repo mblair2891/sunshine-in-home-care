@@ -64,7 +64,7 @@
         </nav>
         <div class="header-actions">
           <button class="btn btn-ghost js-call" type="button">Call Now</button>
-          <a class="btn btn-primary" href="../contact/"><span class="wide-label">Free Consultation</span><span class="short-label">Consult</span></a>
+          <a class="btn btn-primary" href="../contact/#request"><span class="wide-label">Free Consultation</span><span class="short-label">Consult</span></a>
         </div>
       </header>
     </div>
@@ -79,6 +79,64 @@
         <p class="lede">A coordinator from Grants Pass or Medford will talk with you about the person, the house, and the hours. If the need is today, use the phone.</p>
       </div>
     </header>
+    <section class="section band">
+      <div class="wrap two-col">
+        <div class="panel">
+    <form class="form" id="request" data-sunshine-form="consultation" novalidate>
+      <h2>Request a free in-home consultation</h2>
+      <p class="form-note">Leave your name and number, and a coordinator will call you back. If you need someone soon, calling is fastest.</p>
+      
+    <p class="hp" aria-hidden="true"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></p>
+    <div class="form-row">
+      <label>Your name
+        <input name="name" required autocomplete="name">
+      </label>
+      <label>Phone
+        <input name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="(541) 555-0100">
+      </label>
+    </div>
+    <div class="form-row">
+      <label>Nearest office
+        <select name="office">
+          <option>Not sure yet</option>
+          <option>Grants Pass office</option><option>Medford office</option>
+        </select>
+      </label>
+      <label>Help you are looking for
+        <select name="care">
+          <option>Not sure yet</option>
+          <option>Personal Care</option><option>Alzheimer&#x27;s &amp; Dementia Care</option><option>24/7 &amp; Live-In Care</option><option>Surgery Recovery &amp; Transitional Care</option><option>Companionship</option><option>Housekeeping, Meals &amp; Errands</option><option>Respite Care</option>
+        </select>
+      </label>
+    </div>
+    <label>Email (optional)
+      <input name="email" type="email" autocomplete="email">
+    </label>
+    <label>Anything we should know? (optional)
+      <textarea name="message" rows="3" placeholder="Who needs care, and when you hope to start"></textarea>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="consent" value="yes" required>
+      <span>You may call or email me about this request. Sunshine will not sell this information.</span>
+    </label>
+    
+      <button class="btn btn-primary" type="submit">Request my free visit</button>
+    </form>
+    </div>
+        <div class="prose">
+          <h2>What happens after you reach us</h2>
+          <ol>
+            <li>We confirm the town and whether the address is in range.</li>
+            <li>We set a free in-home assessment at a time the person can be present.</li>
+            <li>You receive a written plan and a price. Care starts only if you want it to.</li>
+          </ol>
+          <p>Email <a href="mailto:sunshine.inhomecare07@outlook.com">sunshine.inhomecare07@outlook.com</a> if you would rather write first. Office hours are typically Monday–Friday, 9:00 a.m. to 5:00 p.m. Care can still be scheduled for evenings and weekends.</p>
+          
+          
+          <p>Read <a href="../how-we-work/">how the consultation works</a> or the <a href="../faq/">cost and hours FAQ</a> before you call if that would help.</p>
+        </div>
+      </div>
+    </section>
     <section class="section">
       <div class="wrap loc-grid">
             <article class="loc-card">
@@ -95,86 +153,6 @@
               <p><a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=107+E+Main+St+%2323%2C+Medford%2C+OR+97501" rel="noopener noreferrer">Get directions</a></p>
             </article>
             </div>
-    </section>
-    <section class="section band">
-      <div class="wrap two-col">
-        <div class="panel">
-    <form class="form" data-sunshine-form="consultation" novalidate>
-      <h2>Request a free in-home consultation</h2>
-      <p class="form-note">Calling is fastest if you need someone soon. This form is saved for the office, and a coordinator will call you back.</p>
-      
-    <p class="hp" aria-hidden="true"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></p>
-    <div class="form-row">
-      <label>Your name
-        <input name="name" required autocomplete="name">
-      </label>
-      <label>Phone
-        <input name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="(541) 555-0100">
-      </label>
-    </div>
-    <label>Email
-      <input name="email" type="email" required autocomplete="email">
-    </label>
-    
-        <div class="form-row">
-          <label>Nearest office
-            <select name="office" required>
-              <option value="">Select</option>
-              <option>Grants Pass office</option><option>Medford office</option>
-              <option>Not sure yet</option>
-            </select>
-          </label>
-          <label>Help you are looking for
-            <select name="care" required>
-              <option value="">Select</option>
-              <option>Personal Care</option><option>Alzheimer&#x27;s &amp; Dementia Care</option><option>24/7 &amp; Live-In Care</option><option>Surgery Recovery &amp; Transitional Care</option><option>Companionship</option><option>Housekeeping, Meals &amp; Errands</option><option>Respite Care</option>
-              <option>Not sure yet</option>
-            </select>
-          </label>
-        </div>
-        
-        <div class="form-row">
-          <label>Who needs care?
-            <select name="who" required>
-              <option value="">Select</option>
-              <option>A parent</option>
-              <option>A spouse or partner</option>
-              <option>Myself</option>
-              <option>Another family member</option>
-              <option>I am a discharge planner or professional</option>
-            </select>
-          </label>
-          <label>When do you hope to start?
-            <input name="timing" type="text" autocomplete="off" placeholder="This week, after surgery on the 20th…">
-          </label>
-        </div>
-        
-        
-    
-    <label>What should we know?
-      <textarea name="message" ></textarea>
-    </label>
-    <label class="check">
-      <input type="checkbox" name="consent" value="yes" required>
-      <span>You may call or email me about this request. Sunshine will not sell this information.</span>
-    </label>
-    
-      <button class="btn btn-primary" type="submit">Schedule a Free In-Home Consultation</button>
-    </form>
-    </div>
-        <div class="prose">
-          <h2>What happens after you reach us</h2>
-          <ol>
-            <li>We confirm the town and whether the address is in range.</li>
-            <li>We set a free in-home assessment at a time the person can be present.</li>
-            <li>You receive a written plan and a price. Care starts only if you want it to.</li>
-          </ol>
-          <p>Email <a href="mailto:sunshine.inhomecare07@outlook.com">sunshine.inhomecare07@outlook.com</a> if you would rather write first. Office hours are typically Monday–Friday, 9:00 a.m. to 5:00 p.m. Care can still be scheduled for evenings and weekends.</p>
-          
-          
-          <p>Read <a href="../how-we-work/">how the consultation works</a> or the <a href="../faq/">cost and hours FAQ</a> before you call if that would help.</p>
-        </div>
-      </div>
     </section>
     
   </main>
@@ -223,7 +201,7 @@
     </div>
     <div class="mobile-bar">
       <button class="btn btn-ghost js-call" type="button">Call Now</button>
-      <a class="btn btn-primary" href="../contact/">Free Consultation</a>
+      <a class="btn btn-primary" href="../contact/#request">Free Consultation</a>
     </div>
     
   <script type="application/json" id="sunshine-chat">{"greeting": "Hello. I can help with services, a free home visit, and caregiver questions. If I am not sure, I will help you reach a person.", "phone": "(541) 500-1197", "email": "sunshine.inhomecare07@outlook.com"}</script>

@@ -281,23 +281,22 @@ export function ApplicationsBoard({ role }: { role: string }) {
                 <a href={`tel:${selectedApplication.phone.replace(/[^\d+]/g, "")}`}>{selectedApplication.phone}</a>
               </p>
               <p>
-                {selectedApplication.address}
-                {selectedApplication.city ? `, ${selectedApplication.city}` : ""}
+                {[selectedApplication.address, selectedApplication.city].filter(Boolean).join(", ")}
                 {selectedApplication.preferredOffice ? ` · ${selectedApplication.preferredOffice}` : ""}
               </p>
               <p>{selectedApplication.emailSent ? "Email sent." : selectedApplication.emailNote || "Email was not sent."}</p>
               <h3>Experience</h3>
-              <p className="log">{selectedApplication.experience}</p>
+              <p className="log">{selectedApplication.experience || "Not given."}</p>
               <h3>Certifications and licenses</h3>
               <p className="log">{[selectedApplication.certifications, selectedApplication.licenses].filter(Boolean).join("\n") || "None listed."}</p>
               <h3>Availability</h3>
               <p className="log">{selectedApplication.availability}</p>
               <h3>References</h3>
-              <p className="log">{selectedApplication.referenceNotes}</p>
+              <p className="log">{selectedApplication.referenceNotes || "None listed."}</p>
               <h3>Why Sunshine</h3>
-              <p className="log">{selectedApplication.coverLetter}</p>
+              <p className="log">{selectedApplication.coverLetter || "Not given."}</p>
               <h3>Screening</h3>
-              {Object.entries(readObject(selectedApplication.screening)).map(([key, value]) => (
+              {Object.entries(readObject(selectedApplication.screening)).filter(([, value]) => value).map(([key, value]) => (
                 <p key={key}>{screeningLabels[key] || key}: {labelValue(String(value))}</p>
               ))}
               {selectedApplication.hasResume ? (
