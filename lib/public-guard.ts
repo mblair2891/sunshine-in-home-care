@@ -3,6 +3,9 @@ import { rateLimit } from "./rate-limit";
 import { sameOrigin } from "./session";
 
 export function clientIp(request: Request) {
+  // Cloudflare sets this header. A visitor can forge the first x-forwarded-for value.
+  const connecting = request.headers.get("cf-connecting-ip");
+  if (connecting) return connecting.trim().slice(0, 80);
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0].trim().slice(0, 80);
   return "local";

@@ -4,7 +4,7 @@ type Mail = {
   to: string[];
   subject: string;
   text: string;
-  attachments?: { filename: string; path: string }[];
+  attachments?: { filename: string; content: Buffer }[];
 };
 
 export type NotifyResult = { emailed: boolean; note: string };

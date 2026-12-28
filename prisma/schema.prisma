@@ -63,11 +63,22 @@ model JobApplication {
   referenceNotes  String   @default("")
   coverLetter     String
   screening       String   @default("{}")
-  resumePath      String   @default("")
+  resumePath      String   @default("") // Unused. Resumes are in ResumePart.
   resumeName      String   @default("")
   emailSent       Boolean  @default(false)
   emailNote       String   @default("")
   notes           String   @default("")
+  resumeParts     ResumePart[]
+}
+
+// The resume file, split so each row stays under the D1 row limit.
+model ResumePart {
+  applicationId String
+  part          Int
+  data          String
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@id([applicationId, part])
 }
 
 model Inquiry {

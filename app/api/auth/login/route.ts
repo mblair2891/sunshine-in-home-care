@@ -3,7 +3,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError } from "@/lib/http";
 import { SESSION_COOKIE, signSession } from "@/lib/jwt";
+import { clientIp } from "@/lib/public-guard";
 import { rateLimit } from "@/lib/rate-limit";
+import { seedDatabase } from "@/lib/seed";
 import { sameOrigin } from "@/lib/session";
 
 export const runtime = "nodejs";
@@ -17,7 +19,7 @@ async function fakeHash() {
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return jsonError("That request was blocked.", 403);
-  const ip = (request.headers.get("x-forwarded-for") || "local").split(",")[0].trim();
+  const ip = clientIp(request);
   if (!rateLimit(`login:${ip}`, 8, 15 * 60 * 1000)) {
     return jsonError("Too many sign-in attempts. Wait a few minutes and try again.", 429);
   }
@@ -31,6 +33,8 @@ export async function POST(request: Request) {
 
   const email = String(body.email || "").trim().toLowerCase();
   const password = String(body.password || "");
+  // A new database has no accounts until it is seeded, and the public pages do not seed it.
+  if ((await prisma.user.count()) === 0) await seedDatabase(prisma);
   const user = email ? await prisma.user.findUnique({ where: { email } }) : null;
   const ok = await bcrypt.compare(password, user?.passwordHash ?? (await fakeHash()));
   if (!user || !ok) return jsonError("Email or password is not correct.", 401);

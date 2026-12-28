@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { applyContentUpdate } from "@/lib/content-policy";
-import { getContent, publishStaticFiles, saveContent } from "@/lib/content-store";
+import { getContent, saveContent } from "@/lib/content-store";
 import { jsonError, requireEditor, requireUser } from "@/lib/http";
-import { invalidateRenderCache } from "@/lib/render-public";
+import { refreshPublishedSite } from "@/lib/refresh";
 
 export const runtime = "nodejs";
 
@@ -29,15 +29,7 @@ export async function PUT(request: Request) {
   if (!result.ok) return jsonError(result.error, 400, result.fieldErrors);
 
   const saved = await saveContent(result.content, user.email);
-  invalidateRenderCache();
-
-  let warning = "";
-  try {
-    await publishStaticFiles(saved.content);
-  } catch (error) {
-    console.error(error);
-    warning = "Saved on the live site. The static HTML files were not rewritten.";
-  }
+  const warning = await refreshPublishedSite();
 
   return NextResponse.json({ ...saved, role: user.role, warning });
 }

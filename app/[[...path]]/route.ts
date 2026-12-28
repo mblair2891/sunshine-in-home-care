@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { readFile, stat } from "fs/promises";
 import path from "path";
+import { onWorker } from "@/lib/runtime";
 import { renderPublicPage } from "@/lib/render-public";
 
 export const runtime = "nodejs";
@@ -49,11 +50,11 @@ async function serveFile(relative: string) {
 
 // Workers cannot run scripts/build_site.py. The files copied into
 // .open-next/assets are the public pages for that deploy.
-async function builtAsset(request: Request) {
+async function builtAsset(request: Request, pathname?: string) {
   try {
     const { env } = getCloudflareContext();
     if (!env.ASSETS) return null;
-    const response = await env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(pathname ? new Request(new URL(pathname, request.url)) : request);
     return response.status === 404 ? null : response;
   } catch {
     return null;
@@ -70,7 +71,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
   if (joined === "favicon.ico") {
     const file = await serveFile("favicon.svg");
     if (file.status !== 404) return file;
-    return (await builtAsset(request)) ?? file;
+    return (await builtAsset(request, "/favicon.svg")) ?? file;
   }
   if (ROOT_FILES.has(joined) || /^(?:css|js|images)\/[A-Za-z0-9._/-]+$/.test(joined)) {
     const file = await serveFile(joined);
@@ -83,6 +84,17 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
     return new Response("Not found", { status: 404 });
   }
 
+  // The Worker has no Python. It serves the page built for this deploy, or the 404 page.
+  if (onWorker()) {
+    const asset = await builtAsset(request);
+    if (asset) return asset;
+    const missing = await builtAsset(request, "/404");
+    return new Response(missing ? missing.body : "Not found", {
+      status: 404,
+      headers: { "Content-Type": missing ? "text/html; charset=utf-8" : "text/plain; charset=utf-8" },
+    });
+  }
+
   try {
     const { html, status } = await renderPublicPage(pagePath);
     return new Response(html, {
@@ -93,8 +105,6 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       },
     });
   } catch (error) {
-    const asset = await builtAsset(request);
-    if (asset) return asset;
     console.error(error);
     return new Response("The page could not be built. This server needs Python 3.", {
       status: 500,

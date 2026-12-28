@@ -62,6 +62,11 @@
     log.scrollTop = log.scrollHeight;
   }
 
+  function showHandoff() {
+    handoff.hidden = false;
+    log.scrollTop = log.scrollHeight;
+  }
+
   addBubble(config.greeting || "Hello. How can I help?", "assistant", "");
 
   launcher.addEventListener("click", function () {
@@ -90,11 +95,11 @@
         sessionId = body.sessionId || sessionId;
         try { sessionStorage.setItem("sunshine-chat", sessionId); } catch (error) { /* ignore */ }
         addBubble(body.reply || "Please call the office.", "assistant", body.messageId || "");
-        if (body.handoff) handoff.hidden = false;
+        if (body.handoff) showHandoff();
       });
     }).catch(function (error) {
       addBubble(error.message || "Please call the office.", "assistant", "");
-      handoff.hidden = false;
+      showHandoff();
     }).finally(function () { button.disabled = false; });
   });
 

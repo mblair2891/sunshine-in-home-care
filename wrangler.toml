@@ -22,3 +22,9 @@ not_found_handling = "none"
 binding = "DB"
 database_name = "sunshine-db"
 database_id = "63941720-f25f-4540-ab4c-9f204b7ba463"
+
+# Branch builds run `wrangler preview`, which requires this block. It has no
+# D1 binding on purpose: a preview shows the public pages, and its forms and
+# admin do not work, so test entries cannot reach the live database. To use them
+# in a preview, create a second D1 database and bind it here as DB.
+[previews]
