@@ -1,11 +1,9 @@
-import { unlink } from "fs/promises";
-import path from "path";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { notifyOffice } from "@/lib/notify";
 import { guardPublicWrite, isSpam } from "@/lib/public-guard";
 import { getSettings } from "@/lib/settings-store";
-import { saveResume, UPLOAD_DIR } from "@/lib/uploads";
+import { readResume, saveResume } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -61,9 +59,10 @@ export async function POST(request: Request) {
   }
   const resume = form.get("resume");
   if (!(resume instanceof File)) return NextResponse.json({ error: "Attach a PDF or Word resume." }, { status: 400 });
-  const savedFile = await saveResume(resume);
-  if (!savedFile.ok) return NextResponse.json({ error: savedFile.error }, { status: 400 });
+  const read = await readResume(resume);
+  if (!read.ok) return NextResponse.json({ error: read.error }, { status: 400 });
 
+  let savedId = "";
   try {
     const settings = (await getSettings()).settings;
     const application = await prisma.jobApplication.create({
@@ -81,10 +80,11 @@ export async function POST(request: Request) {
         referenceNotes,
         coverLetter,
         screening: JSON.stringify(screening),
-        resumePath: savedFile.stored,
-        resumeName: savedFile.original,
+        resumeName: read.resume.name,
       },
     });
+    savedId = application.id;
+    await saveResume(application.id, read.resume);
     const mailed = await notifyOffice(
       settings,
       "application.created",
@@ -105,9 +105,9 @@ export async function POST(request: Request) {
           "",
           `References:\n${referenceNotes}`,
           "",
-          `Resume: ${savedFile.original}`,
+          `Resume: ${read.resume.name}`,
         ].join("\n"),
-        attachments: [{ filename: savedFile.original, path: path.join(UPLOAD_DIR, savedFile.stored) }],
+        attachments: [{ filename: read.resume.name, content: read.resume.bytes }],
       },
       {
         id: application.id,
@@ -125,7 +125,8 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    await unlink(path.join(UPLOAD_DIR, savedFile.stored)).catch(() => undefined);
+    // The applicant is told to call, so do not leave half an application behind.
+    if (savedId) await prisma.jobApplication.delete({ where: { id: savedId } }).catch(() => undefined);
     console.error(error);
     return NextResponse.json({ error: "The application could not be saved. Please call the office." }, { status: 500 });
   }

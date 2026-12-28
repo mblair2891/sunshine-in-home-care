@@ -60,7 +60,7 @@ Set `AUTH_SECRET` to a long random string (`openssl rand -base64 32`). Set `ADMI
 
 ```bash
 npm install
-npx wrangler d1 migrations apply sunshine-in-home-care --local
+npx wrangler d1 migrations apply sunshine-db --local
 npm run seed
 npm run dev
 ```
@@ -98,7 +98,7 @@ An admin opens **Settings** and lists the inboxes under **Job applications**, on
 
 Applications, consultations, referrals, and chat handoffs are also stored in **Applications**. Admin and manager can filter applications and set the status to new, reviewed, interviewed, hired, or rejected. Staff can read them. Viewer cannot open that page.
 
-Email is sent only when `SMTP_HOST` is set in the server environment. Until then, the record is still saved and the screen says email is off. A resume is attached to that email. It is not posted to a webhook.
+Email is sent only when `SMTP_HOST` is set in the server environment. Until then, the record is still saved and the screen says email is off. A resume is stored in the database, can be downloaded from **Applications**, and is attached to that email. It is not posted to a webhook.
 
 ### Teach the website assistant
 
@@ -150,10 +150,10 @@ The admin, chatbot, applications, and roles use Cloudflare D1. The binding name 
 Create the database once and paste the printed `database_id` into `wrangler.toml`:
 
 ```bash
-npx wrangler d1 create sunshine-in-home-care
+npx wrangler d1 create sunshine-db
 ```
 
-The checked-in id is a placeholder. Local `--local` commands use the database name. Remote commands need the real id.
+The checked-in id is the `sunshine-db` database. Skip this step if you use it. Local `--local` commands use the database name. Remote commands need the real id.
 
 Schema changes are SQL files in `migrations/`. Prisma does not push the schema to D1. Generate SQL from `prisma/schema.prisma`, then apply it with Wrangler:
 
@@ -164,8 +164,8 @@ npx prisma migrate diff \
   --script \
   --output migrations/0001_init.sql
 
-npx wrangler d1 migrations apply sunshine-in-home-care --local
-npx wrangler d1 migrations apply sunshine-in-home-care --remote
+npx wrangler d1 migrations apply sunshine-db --local
+npx wrangler d1 migrations apply sunshine-db --remote
 ```
 
 `--from-empty` is only for a database that has no tables yet. For a later change, copy the current schema, edit `prisma/schema.prisma`, and diff the copy:
@@ -197,7 +197,7 @@ Do not commit `.env`. The local D1 state lives in `.wrangler/` and is not commit
 ## Before this replaces the live site
 
 - **Photographs.** The pictures in `images/` are warm stand-in scenes, not photos of Sunshine clients or staff. Replace them with real photos you have permission to use. Keep the same file names or update the paths in `scripts/build_site.py`.
-- **Staff page.** Names, roles, bios, and photo paths live in the `STAFF` list in `scripts/build_site.py`. Leave `photo` as `""` to keep the placeholder frame. A path such as `images/staff/ranna.jpg` replaces that frame. An empty `name` stays a labeled "coming soon" card. Add a person only when you have permission to publish their name and picture, then rebuild.
+- **Staff page.** Names, roles, bios, and photo paths live in the `STAFF` list in `scripts/build_site.py`. Leave `photo` as `""` to keep the placeholder frame. A path such as `images/staff/ranna.jpg` replaces that frame. A person with an empty `name` is left off the page. Add a person only when you have permission to publish their name and picture, then rebuild.
 - **Form delivery.** Consultation requests, referrals, and job applications are saved in the admin and emailed when SMTP is configured. See “Where applications are emailed” above. The default inbox is `sunshine.inhomecare07@outlook.com`. The old site also linked `sunshine.inhomecare07@gmail.com`. Confirm which inbox should receive new messages.
 - **License line.** The site says the agency is licensed, bonded, and insured, as requested. Add the license number next to that line when you want it public.
 - **Office hours.** Weekday hours are shown as 9:00 a.m. to 5:00 p.m. Confirm the Friday close time before launch.

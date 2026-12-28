@@ -817,7 +817,8 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
   bottom: 9.4rem;
   z-index: 70;
   width: min(380px, calc(100vw - 1.5rem));
-  max-height: min(560px, calc(100vh - 8rem));
+  max-height: min(560px, calc(100vh - 10.4rem));
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   background: #fffdf8;
@@ -828,11 +829,11 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 }
 .chat-panel[hidden] { display: none; }
 .chat-head, .chat-form, .chat-handoff { padding: 0.8rem 0.9rem; }
-.chat-head { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; background: #1a463e; color: #fff; border-radius: 18px 18px 0 0; }
-.chat-head h2 { margin: 0; font-size: 1.05rem; }
+.chat-head { position: sticky; top: 0; z-index: 1; flex: none; display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; background: #1a463e; color: #fff; border-radius: 18px 18px 0 0; }
+.chat-head h2 { margin: 0; color: inherit; font-size: 1.05rem; }
 .chat-head button, .chat-form button, .chat-handoff button { font: inherit; }
 .chat-close { background: transparent; color: #fff; border: 0; cursor: pointer; font-weight: 700; }
-.chat-log { overflow: auto; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.chat-log { flex: 1 1 auto; min-height: 9rem; overflow: auto; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; }
 .chat-bubble { margin: 0; padding: 0.7rem 0.8rem; border-radius: 14px; background: #f3eee4; }
 .chat-bubble.user { background: #e7f0ec; align-self: end; }
 .chat-actions { display: flex; gap: 0.4rem; margin-top: 0.35rem; }
@@ -845,11 +846,14 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
   cursor: pointer;
 }
 .chat-form, .chat-handoff { display: flex; flex-direction: column; gap: 0.45rem; border-top: 1px solid #d9d3c6; }
-.chat-form textarea, .chat-handoff input { width: 100%; font: inherit; border: 1px solid #d9d3c6; border-radius: 12px; padding: 0.55rem 0.7rem; }
+.chat-form textarea, .chat-handoff textarea { min-height: 0; }
+.chat-form, .chat-handoff { flex: none; }
+.chat-handoff p { margin: 0; }
+.chat-form textarea, .chat-handoff textarea, .chat-handoff input { width: 100%; font: inherit; border: 1px solid #d9d3c6; border-radius: 12px; padding: 0.55rem 0.7rem; }
 .chat-form button[type="submit"], .chat-handoff button[type="submit"] { background: #1a463e; color: #fff; }
 @media (min-width: 721px) {
   .chat-launcher { bottom: 1.2rem; }
-  .chat-panel { bottom: 4.8rem; }
+  .chat-panel { bottom: 4.8rem; max-height: min(620px, calc(100vh - 6rem)); }
 }
 
 .form-note { color: var(--muted); font-size: 0.95rem; }

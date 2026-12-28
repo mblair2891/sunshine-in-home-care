@@ -143,9 +143,9 @@ export const seedKnowledge: { question: string; answer: string }[] = [
       "Yes. Caregivers are background-checked before they are introduced to a family, and they are trained before they work alone in a home. The agency is licensed, bonded, and insured.",
   },
   {
-    question: "How do I apply for a caregiver job?",
+    question: "Are you hiring caregivers? How do I apply for a job?",
     answer:
-      "Use the application on the Careers page, or call the office nearest you and say you want to work. Please do not use a client's home as a place to drop off an application. The office will tell you which shifts are open.",
+      "Yes, Sunshine takes caregiver applications. Use the application on the Careers page, or call the office nearest you and say you want to work. Please do not use a client's home as a place to drop off an application. The office will tell you which shifts are open.",
   },
   {
     question: "Do you offer overnight or live-in care?",

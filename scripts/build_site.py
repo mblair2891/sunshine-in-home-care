@@ -60,6 +60,7 @@ OFFICES = [
 ]
 
 # Edit this list, then run: python3 scripts/build_site.py
+# A person with an empty name is left off the page.
 # photo is a path such as "images/staff/ranna.jpg", or "" for the placeholder frame.
 STAFF = [
     {
@@ -2360,14 +2361,14 @@ def staff_card(depth, person):
 def staff_body():
     url = "/meet-the-staff/"
     depth = depth_of(url)
-    cards = "".join(staff_card(depth, person) for person in STAFF)
+    cards = "".join(staff_card(depth, person) for person in STAFF if person["name"].strip())
     return """
     <header class="page-hero">
       <div class="wrap">
         %s
         <p class="eyebrow">Grants Pass and Medford</p>
         <h1>Meet the staff.</h1>
-        <p class="lede">These are the people who answer the phone and come to the house. Ranna Krawczyk still owns the company she started in 2017. Photos and bios for the rest of the team are on the way.</p>
+        <p class="lede">Sunshine is run by the person who started it. Ranna Krawczyk still owns the company she started in 2017.</p>
       </div>
     </header>
     <section class="section">
@@ -2437,7 +2438,7 @@ def pages():
     add(
         "/meet-the-staff/",
         "Meet the Staff | Sunshine In Home Care",
-        "Meet the people at family-owned Sunshine In Home Care in Grants Pass and Medford. Photos and bios are being added.",
+        "Meet the people at Sunshine In Home Care in Grants Pass and Medford, family-owned since 2017.",
         "team",
         staff_body(),
         [crumbs_ld([("Home", "/"), ("Meet the staff", None)], "/meet-the-staff/")],

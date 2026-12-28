@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       coverLetter: item.coverLetter,
       screening: item.screening,
       resumeName: item.resumeName,
-      hasResume: Boolean(item.resumePath),
+      hasResume: Boolean(item.resumeName),
       emailSent: item.emailSent,
       emailNote: item.emailNote,
       notes: item.notes,
