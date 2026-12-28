@@ -5,7 +5,7 @@ import { jsonError } from "@/lib/http";
 import { SESSION_COOKIE, signSession } from "@/lib/jwt";
 import { clientIp } from "@/lib/public-guard";
 import { rateLimit } from "@/lib/rate-limit";
-import { seedDatabase } from "@/lib/seed";
+import { seedUsers } from "@/lib/seed";
 import { sameOrigin } from "@/lib/session";
 
 export const runtime = "nodejs";
@@ -33,8 +33,15 @@ export async function POST(request: Request) {
 
   const email = String(body.email || "").trim().toLowerCase();
   const password = String(body.password || "");
-  // A new database has no accounts until it is seeded, and the public pages do not seed it.
-  if ((await prisma.user.count()) === 0) await seedDatabase(prisma);
+  // The first sign-in on a new database creates the accounts. A lost password is reset here too.
+  if (process.env.SEED_RESET_ADMIN === "true" || (await prisma.user.count()) === 0) {
+    try {
+      await seedUsers(prisma);
+    } catch (error) {
+      console.error(error);
+      return jsonError("The admin account is not set up. Add ADMIN_EMAIL and ADMIN_PASSWORD (10 characters or more) to the server.", 500);
+    }
+  }
   const user = email ? await prisma.user.findUnique({ where: { email } }) : null;
   const ok = await bcrypt.compare(password, user?.passwordHash ?? (await fakeHash()));
   if (!user || !ok) return jsonError("Email or password is not correct.", 401);

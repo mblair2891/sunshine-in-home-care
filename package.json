@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build:next": "next build --turbopack",
-    "build": "opennextjs-cloudflare build && node scripts/copy-static-assets.mjs",
+    "build": "node scripts/pull-content.mjs && opennextjs-cloudflare build && node scripts/copy-static-assets.mjs",
     "pages:build": "npm run build",
     "preview": "npm run pages:build && opennextjs-cloudflare preview",
     "deploy": "npm run pages:build && opennextjs-cloudflare deploy",

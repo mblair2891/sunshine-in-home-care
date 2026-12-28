@@ -3,5 +3,3 @@
 export function onWorker() {
   return typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
 }
-
-export const REDEPLOY_NOTE = "Saved. The public pages will show this after the next site update.";

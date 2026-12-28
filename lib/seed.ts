@@ -30,7 +30,9 @@ async function ensureUser(
   }
 }
 
-export async function seedDatabase(client: PrismaClient) {
+// The starting text and settings. The public forms need these, so they do not
+// depend on an admin account being set up first.
+export async function seedContent(client: PrismaClient) {
   // Imported so the same seed runs in the Worker, which has no project disk.
   const content = contentSchema.parse(siteFile);
   const existing = await client.siteContent.findUnique({ where: { id: "site" } });
@@ -40,6 +42,20 @@ export async function seedDatabase(client: PrismaClient) {
     });
   }
 
+  const settings = await client.siteSettings.findUnique({ where: { id: "site" } });
+  if (!settings) {
+    await client.siteSettings.create({
+      data: { id: "site", data: JSON.stringify(defaultSettings()), updatedBy: "seed" },
+    });
+    await client.knowledgeEntry.createMany({
+      data: seedKnowledge.map((item) => ({ ...item, status: "approved", source: "seed" })),
+    });
+    await client.blogPost.create({ data: sampleArticle });
+    await client.caregiverStory.create({ data: sampleStory });
+  }
+}
+
+export async function seedUsers(client: PrismaClient) {
   const adminEmail = requiredEnv("ADMIN_EMAIL").toLowerCase();
   const adminPassword = requiredEnv("ADMIN_PASSWORD");
   if (adminPassword.length < 10) {
@@ -63,16 +79,9 @@ export async function seedDatabase(client: PrismaClient) {
     await ensureUser(client, "staff@sunshineinhomecarellc.com", "Front desk", "STAFF", demoPassword, false);
     await ensureUser(client, "viewer@sunshineinhomecarellc.com", "Read only", "VIEWER", demoPassword, false);
   }
+}
 
-  const settings = await client.siteSettings.findUnique({ where: { id: "site" } });
-  if (!settings) {
-    await client.siteSettings.create({
-      data: { id: "site", data: JSON.stringify(defaultSettings()), updatedBy: "seed" },
-    });
-    await client.knowledgeEntry.createMany({
-      data: seedKnowledge.map((item) => ({ ...item, status: "approved", source: "seed" })),
-    });
-    await client.blogPost.create({ data: sampleArticle });
-    await client.caregiverStory.create({ data: sampleStory });
-  }
+export async function seedDatabase(client: PrismaClient) {
+  await seedContent(client);
+  await seedUsers(client);
 }
