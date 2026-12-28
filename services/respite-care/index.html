@@ -65,7 +65,7 @@
         </nav>
         <div class="header-actions">
           <button class="btn btn-ghost js-call" type="button">Call Now</button>
-          <a class="btn btn-primary" href="../../contact/"><span class="wide-label">Free Consultation</span><span class="short-label">Consult</span></a>
+          <a class="btn btn-primary" href="../../contact/#request"><span class="wide-label">Free Consultation</span><span class="short-label">Consult</span></a>
         </div>
       </header>
     </div>
@@ -79,7 +79,7 @@
         <h1>Respite care so the family caregiver can step away</h1>
         <p class="lede">The person who has been doing everything also needs a doctor&#x27;s appointment, a night of sleep, or a week out of town. Respite care puts a Sunshine caregiver in the home so that break is real, and the person receiving care is not left with a stranger who was never introduced.</p>
         <div class="btn-row">
-          <a class="btn btn-primary" href="../../contact/">Schedule a Free In-Home Consultation</a>
+          <a class="btn btn-primary" href="#request">Schedule a Free In-Home Consultation</a>
           <button class="btn btn-ghost js-call" type="button">Call Now</button>
         </div>
       </div>
@@ -123,19 +123,57 @@
       </div>
     </section>
     
-    <section class="section" aria-label="Schedule care">
-      <div class="wrap">
-        <div class="cta-band">
-          <div>
-            <h2>Schedule a free in-home consultation.</h2>
-            <p>A coordinator comes to the house, listens first, and leaves you with a plan and a price. There is no fee and no obligation.</p>
-            <p><a href="tel:+15416590862">Grants Pass (541) 659-0862</a><br><a href="tel:+15415001197">Medford (541) 500-1197</a></p>
-          </div>
-          <div class="btn-row">
-            <a class="btn btn-light" href="../../contact/">Schedule a Free In-Home Consultation</a>
-            <button class="btn btn-ghost-light js-call" type="button">Call Now</button>
-          </div>
+    <section class="section band">
+      <div class="wrap split">
+        <div class="prose">
+          <h2>Tell us who needs help.</h2>
+          <p>A coordinator calls you back, confirms the town, and sets a free visit at the house. You get a written plan and a price. There is no fee and no obligation.</p>
+          <p>Would you rather talk now? Call the nearest office.</p>
+          <p><strong>Grants Pass</strong><br>777 NE 7th St Suite 103<br>Grants Pass 97526<br><a href="tel:+15416590862">(541) 659-0862</a></p>
+<p><strong>Medford</strong><br>107 E Main St #23<br>Medford 97501<br><a href="tel:+15415001197">(541) 500-1197</a></p>
         </div>
+        <div class="panel">
+    <form class="form" id="request" data-sunshine-form="consultation" novalidate>
+      <h2>Request a free in-home consultation</h2>
+      <p class="form-note">Leave your name and number, and a coordinator will call you back. If you need someone soon, calling is fastest.</p>
+      
+    <p class="hp" aria-hidden="true"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></p>
+    <div class="form-row">
+      <label>Your name
+        <input name="name" required autocomplete="name">
+      </label>
+      <label>Phone
+        <input name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="(541) 555-0100">
+      </label>
+    </div>
+    <div class="form-row">
+      <label>Nearest office
+        <select name="office">
+          <option>Not sure yet</option>
+          <option>Grants Pass office</option><option>Medford office</option>
+        </select>
+      </label>
+      <label>Help you are looking for
+        <select name="care">
+          <option>Not sure yet</option>
+          <option>Personal Care</option><option>Alzheimer&#x27;s &amp; Dementia Care</option><option>24/7 &amp; Live-In Care</option><option>Surgery Recovery &amp; Transitional Care</option><option>Companionship</option><option>Housekeeping, Meals &amp; Errands</option><option selected>Respite Care</option>
+        </select>
+      </label>
+    </div>
+    <label>Email (optional)
+      <input name="email" type="email" autocomplete="email">
+    </label>
+    <label>Anything we should know? (optional)
+      <textarea name="message" rows="3" placeholder="Who needs care, and when you hope to start"></textarea>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="consent" value="yes" required>
+      <span>You may call or email me about this request. Sunshine will not sell this information.</span>
+    </label>
+    
+      <button class="btn btn-primary" type="submit">Request my free visit</button>
+    </form>
+    </div>
       </div>
     </section>
     
@@ -186,7 +224,7 @@
     </div>
     <div class="mobile-bar">
       <button class="btn btn-ghost js-call" type="button">Call Now</button>
-      <a class="btn btn-primary" href="../../contact/">Free Consultation</a>
+      <a class="btn btn-primary" href="../../contact/#request">Free Consultation</a>
     </div>
     
   <script type="application/json" id="sunshine-chat">{"greeting": "Hello. I can help with services, a free home visit, and caregiver questions. If I am not sure, I will help you reach a person.", "phone": "(541) 500-1197", "email": "sunshine.inhomecare07@outlook.com"}</script>

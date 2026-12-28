@@ -37,7 +37,7 @@ export async function notifyOffice(
     await transport.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
       to: mail.to.join(", "),
-      replyTo: typeof webhookPayload.email === "string" ? webhookPayload.email : undefined,
+      replyTo: typeof webhookPayload.email === "string" && webhookPayload.email ? webhookPayload.email : undefined,
       subject: mail.subject,
       text: mail.text,
       attachments: mail.attachments,

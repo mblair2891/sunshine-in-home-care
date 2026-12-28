@@ -33,14 +33,12 @@ async function saveConsultation(form: FormData) {
   const email = value(form, "email");
   const phone = value(form, "phone");
   const message = value(form, "message");
-  if (!name || !email.includes("@") || phone.replace(/\D/g, "").length < 10) {
-    return NextResponse.json({ error: "Enter your name, a valid email, and a 10-digit phone number." }, { status: 400 });
+  if (!name || (email && !email.includes("@")) || phone.replace(/\D/g, "").length < 10) {
+    return NextResponse.json({ error: "Enter your name and a 10-digit phone number. Check the email if you added one." }, { status: 400 });
   }
   const detail = JSON.stringify({
     office: value(form, "office"),
     care: value(form, "care"),
-    who: value(form, "who"),
-    timing: value(form, "timing"),
     message,
   });
   const settings = (await getSettings()).settings;
@@ -53,7 +51,16 @@ async function saveConsultation(form: FormData) {
     {
       to: settings.consultationRecipients,
       subject: "Consultation request — Sunshine In Home Care",
-      text: `${name}\n${phone}\n${email}\n\n${detail}`,
+      text: [
+        name,
+        phone,
+        email || "No email given",
+        "",
+        `Office: ${value(form, "office")}`,
+        `Help needed: ${value(form, "care")}`,
+        "",
+        message,
+      ].join("\n"),
     },
     { id: inquiry.id, name, email, phone, detail: JSON.parse(detail) },
   );
