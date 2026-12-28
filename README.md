@@ -84,7 +84,7 @@ Sign in as an admin and open **Users**. Enter the person's name, email, a tempor
 
 For a local trial, set `SEED_DEMO_USERS=true`. That creates `manager@sunshineinhomecarellc.com`, `staff@sunshineinhomecarellc.com`, and `viewer@sunshineinhomecarellc.com` using `DEMO_PASSWORD` (or the admin password if demo password is unset). Set `SEED_DEMO_USERS=false` on a public server so those accounts are not created.
 
-If the admin password is lost, set `ADMIN_PASSWORD` to a new value, set `SEED_RESET_ADMIN=true`, start the app once, then set `SEED_RESET_ADMIN=false` again.
+If the admin password is lost, set `ADMIN_PASSWORD` to a new value, set `SEED_RESET_ADMIN=true`, sign in once, then set `SEED_RESET_ADMIN=false` again.
 
 ### Choose which features are visible
 
@@ -190,7 +190,7 @@ npx wrangler secret put ADMIN_PASSWORD
 
 `npm run preview` builds the Worker and opens it locally. `npm run deploy` builds and deploys it. On Cloudflare Pages or Workers Builds, set the build command to `npm run build` (or `npm run pages:build`) and the deploy command to `npx wrangler deploy`. The build command runs OpenNext, which writes `.open-next`. The deploy command needs that folder.
 
-Saving in the admin updates D1 immediately. The public HTML is still built by `scripts/build_site.py` on a machine with Python. That step does not run inside the Worker. `npm run preview` and `npm run deploy` copy the built HTML, CSS, and images into the Worker assets after the OpenNext build. Run `python3 scripts/build_site.py` before a deploy when the public pages should include the latest saved text. On your own computer, `npm run dev` still rebuilds a page from D1 when Python is available.
+Saving in the admin updates D1 immediately. The public HTML is still built by `scripts/build_site.py` on a machine with Python. That step does not run inside the Worker, so a save asks Cloudflare for a new build. During that build `scripts/pull-content.mjs` reads the saved text from the live site and rebuilds the pages. The change is public in about three minutes. To turn this on, create a deploy hook for `main` under **Settings > Builds > Deploy Hooks** in the Worker, and save its address as the secret `DEPLOY_HOOK_URL`. The live address is set in that script, or in the build variable `PUBLISHED_SITE_URL`. Text saved in the admin replaces `content/site.json`, so change it in the admin and not in the file. `npm run preview` and `npm run deploy` copy the built HTML, CSS, and images into the Worker assets after the OpenNext build. On your own computer, `npm run dev` still rebuilds a page from D1 when Python is available.
 
 Do not commit `.env`. The local D1 state lives in `.wrangler/` and is not committed. `prisma.config.ts` points the Prisma CLI at `data/prisma-cli.db` only so `prisma migrate diff` can run. The Worker does not open that file.
 
