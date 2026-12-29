@@ -32,15 +32,11 @@ async function saveConsultation(form: FormData) {
   const name = value(form, "name");
   const email = value(form, "email");
   const phone = value(form, "phone");
-  const message = value(form, "message");
   if (!name || (email && !email.includes("@")) || phone.replace(/\D/g, "").length < 10) {
     return NextResponse.json({ error: "Enter your name and a 10-digit phone number. Check the email if you added one." }, { status: 400 });
   }
-  const detail = JSON.stringify({
-    office: value(form, "office"),
-    care: value(form, "care"),
-    message,
-  });
+  // Contact details only. Anything else a caller posts is ignored, so care needs are never saved here.
+  const detail = JSON.stringify({ office: value(form, "office").slice(0, 80) });
   const settings = (await getSettings()).settings;
   const inquiry = await prisma.inquiry.create({
     data: { kind: "consultation", name, email, phone, detail },
@@ -57,9 +53,6 @@ async function saveConsultation(form: FormData) {
         email || "No email given",
         "",
         `Office: ${value(form, "office")}`,
-        `Help needed: ${value(form, "care")}`,
-        "",
-        message,
       ].join("\n"),
     },
     { id: inquiry.id, name, email, phone, detail: JSON.parse(detail) },

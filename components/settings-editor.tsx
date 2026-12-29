@@ -37,8 +37,6 @@ export function SettingsEditor() {
   const [applicationRecipients, setApplicationRecipients] = useState("");
   const [consultationRecipients, setConsultationRecipients] = useState("");
   const [referralRecipients, setReferralRecipients] = useState("");
-  const [apiKey, setApiKey] = useState("");
-  const [clearKey, setClearKey] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -64,11 +62,7 @@ export function SettingsEditor() {
     if (!settings) return;
     setError("");
     setMessage("");
-    const integrations: Record<string, unknown> = {
-      ...settings.integrations,
-      llmApiKey: apiKey.trim(),
-      clearLlmApiKey: clearKey,
-    };
+    const integrations: Record<string, unknown> = { ...settings.integrations };
     delete integrations.llmApiKeySet;
     delete integrations.llmApiKeyLast4;
     const response = await fetch("/api/settings", {
@@ -90,8 +84,6 @@ export function SettingsEditor() {
       return;
     }
     setSettings(body.settings);
-    setApiKey("");
-    setClearKey(false);
     setMessage(body.warning || "Saved.");
   }
 
@@ -185,32 +177,6 @@ export function SettingsEditor() {
           <input value={integrations.analyticsId} placeholder="G-XXXX" onChange={(event) => setSettings({ ...settings, integrations: { ...integrations, analyticsId: event.target.value } })} />
         </label>
         <p className="hint">Webhooks receive JSON and never receive the resume file. Resumes are attached only to SMTP email.</p>
-      </section>
-
-      <section className="panel">
-        <h2>Assistant model</h2>
-        <p className="hint">
-          Leave the key blank to keep answering from approved knowledge only.
-          A key in the server environment (XAI_API_KEY or LLM_API_KEY) overrides the key saved here.
-        </p>
-        <div className="grid-2">
-          <label className="field">
-            <span>API address</span>
-            <input value={integrations.llmBaseUrl} onChange={(event) => setSettings({ ...settings, integrations: { ...integrations, llmBaseUrl: event.target.value } })} />
-          </label>
-          <label className="field">
-            <span>Model</span>
-            <input value={integrations.llmModel} onChange={(event) => setSettings({ ...settings, integrations: { ...integrations, llmModel: event.target.value } })} />
-          </label>
-        </div>
-        <label className="field">
-          <span>API key {integrations.llmApiKeySet ? `(saved, ending ${integrations.llmApiKeyLast4})` : "(none saved)"}</span>
-          <input type="password" value={apiKey} autoComplete="new-password" placeholder="Leave blank to keep the current key" onChange={(event) => setApiKey(event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={clearKey} onChange={(event) => setClearKey(event.target.checked)} />
-          <span>Remove the saved key</span>
-        </label>
       </section>
 
       <button className="btn" type="submit">Save settings</button>

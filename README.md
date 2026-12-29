@@ -102,15 +102,12 @@ Email is sent only when `SMTP_HOST` is set in the server environment. Until then
 
 ### Teach the website assistant
 
-The assistant answers from approved questions and the current office facts. If it is not sure, it offers the office phone and a short form so a person can call back. Thumbs-down, and any correction a visitor types, becomes an answer **waiting for review**. It is not used until an admin or manager approves it.
+The assistant answers from approved questions and the current office facts. If it is not sure, it offers the office phone and a short form so a person can call back. Visitors' messages are never saved or sent to an outside AI service, because people may mention their health.
 
 Open **Assistant**.
 
 - **Answers** shows waiting items first. Edit the wording, then choose **Approve**. **Hold for review** takes an approved answer out of use. **Remove** deletes it. **Add an answer** publishes one immediately.
-- **Conversations** shows what visitors asked, including chats that were handed to a person.
 - **Settings** (admin) turns the assistant on or off, edits the greeting, and sets the handoff email and phone. The default phone is (541) 500-1197.
-
-Without an API key, answers come only from that approved list. With a key, the model may phrase a reply from those facts. It still hands off when it is not confident, and it does not publish a new answer on its own.
 
 ### Connect other tools
 
@@ -124,7 +121,6 @@ Set these in `.env` or, where noted, in **Settings**. Environment values overrid
 | Email marketing | Settings → Email marketing webhook. Events `consultation.created` and `referral.created` |
 | Scheduling | Settings → Scheduling link. A `calendly.com` or `cal.com` URL. It appears on the contact page |
 | Analytics | Settings → Google Analytics id, such as `G-XXXX` |
-| Assistant model | `XAI_API_KEY` (or `LLM_API_KEY`). Default host `https://api.x.ai/v1`, model `grok-4.7`. Or save a key in Settings. It is stored encrypted and is never shown again |
 
 A webhook receives JSON like this. The resume file is not included.
 
