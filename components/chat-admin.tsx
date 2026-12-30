@@ -11,30 +11,9 @@ type Entry = {
   updatedAt: string;
 };
 
-type SessionSummary = {
-  id: string;
-  updatedAt: string;
-  handedOff: boolean;
-  visitorName: string;
-  preview: string;
-};
-
-type ChatMessage = {
-  id: string;
-  role: string;
-  content: string;
-  confident: boolean;
-  feedback: string;
-  createdAt: string;
-};
-
 export function ChatAdmin() {
-  const [tab, setTab] = useState<"answers" | "logs">("answers");
   const [filter, setFilter] = useState("pending");
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [sessions, setSessions] = useState<SessionSummary[]>([]);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [sessionId, setSessionId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -48,19 +27,8 @@ export function ChatAdmin() {
     setEntries(body.entries || []);
   }
 
-  async function loadSessions() {
-    const response = await fetch("/api/chat/sessions");
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      setError(body.error || "Conversations could not be loaded.");
-      return;
-    }
-    setSessions(body.sessions || []);
-  }
-
   useEffect(() => {
     loadEntries().catch(() => setError("Answers could not be loaded."));
-    loadSessions().catch(() => setError("Conversations could not be loaded."));
   }, []);
 
   const visible = entries.filter((entry) => filter === "all" || entry.status === filter);
@@ -120,35 +88,16 @@ export function ChatAdmin() {
     setEntries((current) => current.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry)));
   }
 
-  async function openSession(id: string) {
-    setSessionId(id);
-    setError("");
-    const response = await fetch(`/api/chat/sessions/${id}`);
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      setError(body.error || "That conversation could not be opened.");
-      return;
-    }
-    setMessages(body.session?.messages || []);
-  }
-
   return (
     <div className="stack">
       <div>
         <h1>Website assistant</h1>
         <p className="lede">
-          The assistant uses approved answers and the current office facts. Suggested answers stay unused until you approve them.
+          The assistant uses approved answers and the current office facts. Answers waiting for review stay unused until you approve them. Conversations are not saved, because visitors may mention their health.
         </p>
       </div>
       {message ? <p className="notice" role="status">{message}</p> : null}
       {error ? <p className="error-banner" role="alert">{error}</p> : null}
-      <div className="actions">
-        <button className={tab === "answers" ? "btn" : "btn secondary"} type="button" onClick={() => setTab("answers")}>Answers</button>
-        <button className={tab === "logs" ? "btn" : "btn secondary"} type="button" onClick={() => setTab("logs")}>Conversations</button>
-      </div>
-
-      {tab === "answers" ? (
-        <>
           <form className="panel" onSubmit={(event) => createEntry(event).catch(() => setError("That answer was not saved."))}>
             <h2>Add an answer</h2>
             <label className="field">
@@ -202,35 +151,6 @@ export function ChatAdmin() {
               </div>
             </section>
           )) : <p>Nothing in this list.</p>}
-        </>
-      ) : (
-        <div className="split-admin">
-          <div className="panel">
-            {sessions.length ? sessions.map((session) => (
-              <button
-                key={session.id}
-                type="button"
-                className={session.id === sessionId ? "row-button active" : "row-button"}
-                onClick={() => openSession(session.id).catch(() => setError("That conversation could not be opened."))}
-              >
-                <strong>{session.visitorName || "Visitor"}{session.handedOff ? " · asked for a person" : ""}</strong>
-                <span>{session.preview || "No message yet"}</span>
-              </button>
-            )) : <p>No conversations yet.</p>}
-          </div>
-          <div className="panel detail">
-            {messages.length ? messages.map((item) => (
-              <p key={item.id}>
-                <strong>{item.role === "assistant" ? "Assistant" : "Visitor"}: </strong>
-                {item.content}
-                {item.role === "assistant" && !item.confident ? " (offered a person)" : ""}
-                {item.feedback === "up" ? " · marked helpful" : ""}
-                {item.feedback === "down" ? " · marked not helpful" : ""}
-              </p>
-            )) : <p>Choose a conversation.</p>}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

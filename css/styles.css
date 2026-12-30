@@ -843,9 +843,9 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .chat-close { background: transparent; color: #fff; border: 0; cursor: pointer; font-weight: 700; }
 .chat-log { flex: 1 1 auto; min-height: 9rem; overflow: auto; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; }
 .chat-bubble { margin: 0; padding: 0.7rem 0.8rem; border-radius: 14px; background: #f3eee4; }
+.chat-bubble p { margin: 0; }
 .chat-bubble.user { background: #e7f0ec; align-self: end; }
-.chat-actions { display: flex; gap: 0.4rem; margin-top: 0.35rem; }
-.chat-actions button, .chat-form button, .chat-handoff button {
+.chat-form button, .chat-handoff button {
   border: 1px solid #1a463e;
   background: #fff;
   color: #1a463e;
@@ -854,10 +854,11 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
   cursor: pointer;
 }
 .chat-form, .chat-handoff { display: flex; flex-direction: column; gap: 0.45rem; border-top: 1px solid #d9d3c6; }
-.chat-form textarea, .chat-handoff textarea { min-height: 0; }
+.chat-form textarea { min-height: 0; }
 .chat-form, .chat-handoff { flex: none; }
-.chat-handoff p { margin: 0; }
-.chat-form textarea, .chat-handoff textarea, .chat-handoff input { width: 100%; font: inherit; border: 1px solid #d9d3c6; border-radius: 12px; padding: 0.55rem 0.7rem; }
+.chat-handoff p, .chat-note { margin: 0; }
+.chat-note { font-size: 0.85rem; }
+.chat-form textarea, .chat-handoff input { width: 100%; font: inherit; border: 1px solid #d9d3c6; border-radius: 12px; padding: 0.55rem 0.7rem; }
 .chat-form button[type="submit"], .chat-handoff button[type="submit"] { background: #1a463e; color: #fff; }
 @media (min-width: 721px) {
   .chat-launcher { bottom: 1.2rem; }

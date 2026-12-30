@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { chooseAnswer } from "./chat-answer";
-import { parseModelReply as parseReply } from "./llm";
 
 test("a phone question prefers the live office fact", () => {
   const result = chooseAnswer("What is the Medford phone number?", [
@@ -23,10 +22,4 @@ test("an unrelated question is not treated as confident", () => {
     { question: "Are caregivers screened?", answer: "Yes. Caregivers are background-checked." },
   ]);
   assert.equal(result.chosen, null);
-});
-
-test("model JSON can mark an answer as unsure", () => {
-  const parsed = parseReply('{"answer":"Please call the office.","confident":false,"suggestion":null}');
-  assert.equal(parsed?.confident, false);
-  assert.equal(parsed?.answer, "Please call the office.");
 });

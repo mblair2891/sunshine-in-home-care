@@ -6,11 +6,9 @@ import { guardPublicWrite, isSpam } from "@/lib/public-guard";
 export const runtime = "nodejs";
 
 const schema = z.object({
-  sessionId: z.string().trim().min(1),
   name: z.string().trim().min(1).max(80),
   phone: z.string().trim().min(10).max(30),
   email: z.string().trim().email().max(120).or(z.literal("")),
-  note: z.string().trim().max(1000),
   company: z.string().optional(),
 });
 
@@ -28,7 +26,6 @@ export async function POST(request: Request) {
   if (isSpam(parsed.data.company || null)) return NextResponse.json({ ok: true });
   const digits = parsed.data.phone.replace(/\D/g, "");
   if (digits.length < 10) return NextResponse.json({ error: "Enter a 10-digit phone number." }, { status: 400 });
-  const result = await recordHandoff(parsed.data);
-  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+  await recordHandoff(parsed.data);
   return NextResponse.json({ ok: true });
 }

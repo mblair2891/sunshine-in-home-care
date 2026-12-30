@@ -809,8 +809,8 @@ def select_options(names, chosen=""):
     )
 
 
-def form_fields(office="", care=""):
-    # Only a name, a phone, and consent are required. The coordinator asks the rest on the call.
+def form_fields(office=""):
+    # Contact details only. Care needs are health information, so the coordinator asks on the call.
     return """
     <p class="hp" aria-hidden="true"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></p>
     <div class="form-row">
@@ -828,30 +828,20 @@ def form_fields(office="", care=""):
           %s
         </select>
       </label>
-      <label>Help you are looking for
-        <select name="care">
-          <option>Not sure yet</option>
-          %s
-        </select>
+      <label>Email (optional)
+        <input name="email" type="email" autocomplete="email">
       </label>
     </div>
-    <label>Email (optional)
-      <input name="email" type="email" autocomplete="email">
-    </label>
-    <label>Anything we should know? (optional)
-      <textarea name="message" rows="3" placeholder="Who needs care, and when you hope to start"></textarea>
-    </label>
     <label class="check">
       <input type="checkbox" name="consent" value="yes" required>
       <span>You may call or email me about this request. Sunshine will not sell this information.</span>
     </label>
     """ % (
         select_options(["%s office" % o["city"] for o in OFFICES], office),
-        select_options([s["name"] for s in SERVICES], care),
     )
 
 
-def consult_form(office="", care=""):
+def consult_form(office=""):
     if not feature("consultationForm"):
         return """
         <div class="form">
@@ -863,19 +853,19 @@ def consult_form(office="", care=""):
     return """
     <form class="form" id="request" data-sunshine-form="consultation" novalidate>
       <h2>Request a free in-home consultation</h2>
-      <p class="form-note">Leave your name and number, and a coordinator will call you back. If you need someone soon, calling is fastest.</p>
+      <p class="form-note">Leave your name and number, and a coordinator will call you back and ask about the care you need. If you need someone soon, calling is fastest.</p>
       %s
       <button class="btn btn-primary" type="submit">Request my free visit</button>
     </form>
-    """ % form_fields(office, care)
+    """ % form_fields(office)
 
 
-def request_section(office="", care=""):
+def request_section(office=""):
     return """
     <section class="section band">
       <div class="wrap split">
         <div class="prose">
-          <h2>Tell us who needs help.</h2>
+          <h2>Ask for a call.</h2>
           <p>A coordinator calls you back, confirms the town, and sets a free visit at the house. You get a written plan and a price. There is no fee and no obligation.</p>
           <p>Would you rather talk now? Call the nearest office.</p>
           %s
@@ -883,7 +873,7 @@ def request_section(office="", care=""):
         <div class="panel">%s</div>
       </div>
     </section>
-    """ % (phone_stack(), consult_form(office, care))
+    """ % (phone_stack(), consult_form(office))
 
 
 def main_action(depth, section):
@@ -1265,7 +1255,7 @@ def service_body(s):
         href(depth, "/how-we-work/"),
         side_card(depth),
         related_services(depth, s["slug"]),
-        request_section(care=s["name"]),
+        request_section(),
     )
 
 
@@ -1299,7 +1289,7 @@ def home_process(depth):
           <p>No mystery intake. You always know what happens next.</p>
         </div>
         <ol class="steps">
-          <li><h3>Call or send the form</h3><p>Tell us who needs help, which town, and how soon. If today matters, call.</p></li>
+          <li><h3>Call or send the form</h3><p>Leave your number and a coordinator will call to ask who needs help and how soon. If today matters, call.</p></li>
           <li><h3>Free in-home assessment</h3><p>A coordinator visits, meets your person, and looks at the routine and the house.</p></li>
           <li><h3>A plan and a price</h3><p>You get a written care plan and a clear rate before anyone is scheduled.</p></li>
           <li><h3>A careful match</h3><p>We introduce a background-checked caregiver. If the fit is off, we rematch.</p></li>
@@ -1653,7 +1643,7 @@ def process_body():
     <section class="section">
       <div class="wrap">
         <ol class="steps">
-          <li><h3>Call or send the form</h3><p>Share who needs care, the town, and what prompted the call. A discharge date or a trip next Friday belongs in the first sentence.</p></li>
+          <li><h3>Call or send the form</h3><p>The form takes your name and number, and a coordinator calls you back. On the call, share who needs care, the town, and any deadline, such as a discharge date or a trip next Friday.</p></li>
           <li><h3>Free in-home assessment</h3><p>A coordinator visits, meets the person, and walks through a normal day: morning, meals, medications, stairs, pets, and who else is involved.</p></li>
           <li><h3>A written plan and a price</h3><p>You get the recommended hours, what the caregiver will and will not do, and the rate. No obligation to start.</p></li>
           <li><h3>Caregiver matching</h3><p>Background-checked caregivers are introduced for fit. Care begins when you say yes. If the match fails, the office rematches.</p></li>
@@ -2257,14 +2247,15 @@ def privacy_body():
     <section class="section">
       <div class="wrap prose">
         <p>If you call, email, or send a consultation or job request, Sunshine In Home Care LLC uses that information to respond and to arrange care or an application. The details families usually share are a name, phone number, email, town, and a short description of the help needed.</p>
-        <p>Until a form inbox is connected, the consultation form on this site checks your answers in the browser and then opens an email to %s. It does not store the message on a server by itself. Do not put full medical records, Social Security numbers, or insurance ID numbers into the form. Bring those to the in-home visit if they are needed.</p>
-        <p>Sunshine does not sell personal information. Public review quotes on this site are short excerpts from reviews people have already published. Lifestyle photographs are stand-ins, not pictures of Sunshine clients, and should be replaced with consented photos of the real team.</p>
+        <p>The consultation form asks only for your contact details and nearest office. A coordinator asks about the care on the phone. When you send that form, a referral, or a job application, this site saves what you entered so the office can read it and answer you. That includes a resume if you attach one. The site may also email a copy to the office. Outside companies that host the site and deliver its email process this information for Sunshine.</p>
+        <p>The chat assistant is an automated program, not a person. It answers from a list the office has approved, and the site does not save the questions you type. If you ask for a call in the chat, the site saves your name, phone number, and email.</p>
+        <p>Do not put medical details, Social Security numbers, or insurance ID numbers into a form or the chat. Share those with the office by phone or at the in-home visit if they are needed.</p>
+        <p>Sunshine does not sell personal information. Public review quotes on this site are short excerpts from reviews people have already published. Lifestyle photographs are stand-ins, not pictures of Sunshine clients or staff.</p>
         <p>To ask a question about your information, email <a href="mailto:%s">%s</a> or call the Grants Pass office at <a href="tel:+15416590862">(541) 659-0862</a>.</p>
       </div>
     </section>
     """ % (
         crumbs_html(depth, [("Home", "/"), ("Privacy", None)]),
-        EMAIL,
         EMAIL,
         EMAIL,
     )
@@ -2289,7 +2280,7 @@ def not_found_body():
 
 def howto_ld():
     steps = [
-        ("Call or send the form", "Tell the office who needs help, which town, and how soon care should start."),
+        ("Call or send the form", "Leave your name and number, and a coordinator will call to ask who needs help, which town, and how soon care should start."),
         ("Free in-home assessment", "A coordinator visits the home, meets the person, and reviews the daily routine."),
         ("A written plan and a price", "You receive recommended hours and a clear rate, with no obligation to begin."),
         ("Caregiver matching", "A background-checked caregiver is introduced. Care starts when you agree, and the office rematches if needed."),
