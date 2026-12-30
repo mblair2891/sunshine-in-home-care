@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sendToCareSoftware } from "@/lib/care-software";
 import { prisma } from "@/lib/db";
 import { notifyOffice } from "@/lib/notify";
 import { guardPublicWrite, isSpam } from "@/lib/public-guard";
@@ -40,6 +41,7 @@ export async function POST(request: Request) {
   const inquiry = await prisma.inquiry.create({
     data: { kind: "referral", name, email, phone, detail },
   });
+  await sendToCareSoftware("inquiry", inquiry.id);
   const mailed = await notifyOffice(
     settings,
     "referral.created",

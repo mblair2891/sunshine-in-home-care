@@ -95,6 +95,20 @@ model Inquiry {
   emailNote String   @default("")
 }
 
+// A form waiting to reach the care software, or already sent. It holds the record's id and
+// nothing about the person. Used only when CARE_SOFTWARE_URL and CARE_SOFTWARE_KEY are set.
+model Delivery {
+  id        String    @id // the Inquiry or JobApplication id
+  kind      String // inquiry or application
+  createdAt DateTime  @default(now())
+  nextTryAt DateTime  @default(now())
+  attempts  Int       @default(0)
+  problem   String    @default("")
+  sentAt    DateTime?
+
+  @@index([sentAt, nextTryAt])
+}
+
 model BlogPost {
   id        String   @id @default(cuid())
   slug      String   @unique

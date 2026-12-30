@@ -7,9 +7,13 @@
 #   npx wrangler d1 migrations apply sunshine-db --remote
 
 name = "sunshine-in-home-care"
-main = ".open-next/worker.js"
+main = "worker.js"
 compatibility_date = "2026-12-20"
 compatibility_flags = ["nodejs_compat"]
+
+# Every ten minutes, resend forms the care software hasn't received (see worker.js).
+[triggers]
+crons = ["*/10 * * * *"]
 
 [assets]
 directory = ".open-next/assets"
