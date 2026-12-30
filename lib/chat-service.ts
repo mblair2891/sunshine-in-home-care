@@ -1,3 +1,4 @@
+import { sendToCareSoftware } from "./care-software";
 import { chooseAnswer, type AnswerEntry } from "./chat-answer";
 import type { SiteContent } from "./content-policy";
 import { getContent } from "./content-store";
@@ -72,6 +73,7 @@ export async function recordHandoff(input: { name: string; phone: string; email:
   const inquiry = await prisma.inquiry.create({
     data: { kind: "chat", name: input.name, email: input.email, phone: input.phone, detail: "{}" },
   });
+  await sendToCareSoftware("inquiry", inquiry.id);
   const mailed = await notifyOffice(
     settings,
     "chat.handoff",

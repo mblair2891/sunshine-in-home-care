@@ -139,6 +139,17 @@ A webhook receives JSON like this. The resume file is not included.
 
 Consultation and referral events include the same contact fields plus the form details. Point the URL at your CRM, marketing tool, or hiring system. Those tools differ, so the site sends a plain JSON POST rather than a private integration for each one.
 
+### Connect the care software
+
+The home care software can receive every care request, chat callback, application (with the resume), and caregiver referral. In it, turn on the **Website** module, then choose **Settings > Website > Make a key**. Apply `migrations/0003_deliveries.sql` here, then set both secrets:
+
+```bash
+npx wrangler secret put CARE_SOFTWARE_URL
+npx wrangler secret put CARE_SOFTWARE_KEY
+```
+
+Nothing is sent until both are set, and forms sent earlier are not copied over. Each form is saved here first, so a visitor never waits on the care software. If it can't be reached, a schedule in `worker.js` checks every ten minutes and tries again, waiting longer after each failure, up to six hours. **Applications** says when forms are waiting. Use real requests only once the care software runs on hosting with a signed HIPAA agreement.
+
 ### Run it on Cloudflare
 
 The admin, chatbot, applications, and roles use Cloudflare D1. The binding name is `DB` in `wrangler.toml`. Production does not read `DATABASE_URL`.

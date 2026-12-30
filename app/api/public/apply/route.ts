@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sendToCareSoftware } from "@/lib/care-software";
 import { prisma } from "@/lib/db";
 import { notifyOffice } from "@/lib/notify";
 import { guardPublicWrite, isSpam } from "@/lib/public-guard";
@@ -127,6 +128,7 @@ export async function POST(request: Request) {
       where: { id: application.id },
       data: { emailSent: mailed.emailed, emailNote: mailed.note },
     });
+    await sendToCareSoftware("application", application.id);
     return NextResponse.json({ ok: true });
   } catch (error) {
     // The applicant is told to call, so do not leave half an application behind.
